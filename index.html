@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>CMMS Supe</title>
+<!-- Ícono de la pestaña (opcional): sube un archivo "icono.png" a esta misma carpeta del repositorio y se verá solo. -->
+<link rel="icon" href="icono.png">
+<!--
+=====================================================================================
+  CMMS SUPE – PÁGINA MARCO (GitHub Pages)
+  Hospital de Supe · Jefatura de Servicios Generales
+
+  QUÉ HACE
+    Muestra la web app de Apps Script dentro de esta página, a pantalla completa, para que
+    no aparezca la franja de Google "Un usuario de Google Apps Script creó esta aplicación".
+    Esta página NO guarda datos ni claves: todo (login, OTM, fotos) sigue en Apps Script.
+
+  MANTENIMIENTO (lo único que se toca)
+    · APP_EXEC (más abajo) = dirección /exec de la implementación. NO cambia mientras actualices
+      con: Implementar → Administrar implementaciones → lápiz → Nueva versión.
+      Solo se edita si algún día creas una implementación NUEVA (trae otra dirección).
+    · Los parámetros de la dirección (?otm=442, ?vista=dashboard...) se pasan tal cual a la app.
+      Por eso los enlaces del sistema son:  https://hospitalsupe.github.io/cmms-supe/?vista=dashboard
+    · Para cambiar el texto de la carga o el color de la barra: bloque <style>.
+=====================================================================================
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  iframe#app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  /* Barra fina de carga (mientras Apps Script responde). Se oculta sola al cargar la app. */
+  #barra { position: fixed; left: 0; right: 0; top: 0; height: 3px; overflow: hidden; z-index: 5; background: transparent; transition: opacity .3s; }
+  #barra i { display: block; height: 100%; width: 40%; background: #1a5c9a; border-radius: 3px; animation: ir 1.1s ease-in-out infinite; }
+  @keyframes ir { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+  /* Aviso si la app tarda demasiado (se muestra a los 15 s). */
+  #aviso { display: none; position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font: 14px/1.4 system-ui, sans-serif; color: #444; z-index: 6; }
+  #aviso a { color: #1a5c9a; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="barra"><i></i></div>
+<iframe id="app" title="CMMS Supe" allow="camera; clipboard-write; fullscreen" referrerpolicy="no-referrer"></iframe>
+<div id="aviso">Está tardando más de lo normal. <a id="directo" href="#">Abrir directamente</a></div>
+
+<script>
+(function () {
+  // ▼▼▼ PEGA AQUÍ la dirección /exec de tu web app (Implementar → Administrar implementaciones → Aplicación web) ▼▼▼
+  var APP_EXEC = 'https://script.google.com/macros/s/AKfycbxGrhYxtcLeh5DjNIbgCF2VgjboH9m407Wx1DsJpNnxF_bVaeSQN6OSqKLsf7ah6yOj/exec';
+  // ▲▲▲ Debe verse así: https://script.google.com/macros/s/XXXXXXXX/exec  ▲▲▲
+
+  var f = document.getElementById('app'), barra = document.getElementById('barra'), aviso = document.getElementById('aviso');
+
+  // Seguridad: solo se acepta una dirección /exec de Apps Script (nada de otros sitios).
+  var ok = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(APP_EXEC);
+  if (!ok) {
+    document.body.innerHTML = '<p style="font:16px system-ui;padding:24px">Falta configurar la dirección de la aplicación (APP_EXEC en index.html).</p>';
+    return;
+  }
+
+  // Los parámetros de esta página (?otm=442&f=... / ?vista=dashboard) pasan tal cual a la app.
+  var destino = APP_EXEC + (location.search || '');
+  document.getElementById('directo').href = destino;
+  f.src = destino;
+
+  function listo() { barra.style.opacity = '0'; aviso.style.display = 'none'; setTimeout(function () { barra.style.display = 'none'; }, 350); }
+  f.addEventListener('load', listo);
+  setTimeout(function () { if (barra.style.display !== 'none' && barra.style.opacity !== '0') aviso.style.display = 'block'; }, 15000);
+})();
+</script>
+</body>
+</html>
