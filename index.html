@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>CMMS Supe</title>
-<!-- Ícono de la pestaña (opcional): sube un archivo "icono.png" a esta misma carpeta del repositorio y se verá solo. -->
+<!-- Ícono de la pestaña: archivos "icono.png" (logo negro, fondo transparente), "icono-claro.png" (logo blanco) e "icono-app.png" (fondo blanco, para el celular) en esta misma carpeta. -->
 <link rel="icon" href="icono.png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="icono-claro.png" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="icono-app.png">
@@ -15,32 +15,56 @@
   Hospital de Supe · Jefatura de Servicios Generales
 
   QUÉ HACE
-    Muestra la web app de Apps Script dentro de esta página, a pantalla completa, para que
-    no aparezca la franja de Google "Un usuario de Google Apps Script creó esta aplicación".
-    Esta página NO guarda datos ni claves: todo (login, OTM, fotos) sigue en Apps Script.
+    1) Muestra la web app de Apps Script dentro de esta página, a pantalla completa, para que
+       no aparezca la franja de Google "Un usuario de Google Apps Script creó esta aplicación".
+    2) En COMPUTADOR dibuja el MENÚ LATERAL aquí, para que no desaparezca al cambiar de pantalla
+       (solo se vuelve a cargar el contenido de la derecha). En celular no dibuja nada: el sistema
+       usa su propio menú deslizable (☰).
+    Esta página NO guarda claves ni datos de OTM: todo (login, OTM, fotos) sigue en Apps Script.
+    Solo recuerda, en esta pestaña, el nombre/cargo/rol para pintar el menú (sessionStorage).
 
   MANTENIMIENTO (lo único que se toca)
     · APP_EXEC (más abajo) = dirección /exec de la implementación. NO cambia mientras actualices
       con: Implementar → Administrar implementaciones → lápiz → Nueva versión.
-      Solo se edita si algún día creas una implementación NUEVA (trae otra dirección).
-    · Los parámetros de la dirección (?otm=442, ?vista=dashboard...) se pasan tal cual a la app.
-      Por eso los enlaces del sistema son:  https://hospitalsupe.github.io/cmms-supe/?vista=dashboard
-    · Para cambiar el texto de la carga o el color de la barra: bloque <style>.
+    · Opciones del menú: lista OPCIONES (más abajo). Deben coincidir con las de Login.html (función "opciones").
+    · Colores, ancho del menú (290px): bloque <style>.
+    · Conversación con el sistema (postMessage): ver el bloque "Página marco" en el script del menú de Login.html.
 =====================================================================================
 -->
 <style>
-  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
-  iframe#app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
-  /* Barra fina de carga (mientras Apps Script responde). Se oculta sola al cargar la app. */
-  #barra { position: fixed; left: 0; right: 0; top: 0; height: 3px; overflow: hidden; z-index: 5; background: transparent; transition: opacity .3s; }
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+  iframe#app { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  /* Barra fina de carga (mientras Apps Script responde). */
+  #barra { position: fixed; left: 0; right: 0; top: 0; height: 3px; overflow: hidden; z-index: 5; transition: opacity .3s; }
   #barra i { display: block; height: 100%; width: 40%; background: #1a5c9a; border-radius: 3px; animation: ir 1.1s ease-in-out infinite; }
   @keyframes ir { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
-  /* Aviso si la app tarda demasiado (se muestra a los 15 s). */
-  #aviso { display: none; position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font: 14px/1.4 system-ui, sans-serif; color: #444; z-index: 6; }
+  #aviso { display: none; position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 14px; line-height: 1.4; color: #444; z-index: 6; }
   #aviso a { color: #1a5c9a; font-weight: 600; }
+
+  /* ---- Menú lateral (solo computador: pantalla ancha + mouse) ---- */
+  #mn { display: none; position: fixed; top: 0; bottom: 0; left: 0; width: 290px; box-sizing: border-box; background: #fff; border-right: 1px solid #d5dde6; z-index: 10; flex-direction: column; color: #1c2733; }
+  #mn .h { padding: 18px 16px 14px; background: #0b5394; color: #fff; }
+  #mn .h small { display: block; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; opacity: .8; }
+  #mn .h b { display: block; margin-top: 6px; font-size: 15px; line-height: 1.3; }
+  #mn .h span { display: block; margin-top: 2px; font-size: 12.5px; opacity: .85; }
+  #mn nav { flex: 1; overflow: auto; padding: 8px 0; display: flex; flex-direction: column; }
+  #mn nav a, #mn nav button { box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 18px; border: 0; background: #fff; text-align: left; font: inherit; font-size: 15px; color: #1c2733; text-decoration: none; cursor: pointer; }
+  #mn nav a:hover, #mn nav button:hover { background: #eef5fc; }
+  #mn nav a.on { background: #eef5fc; color: #0b5394; font-weight: 600; box-shadow: inset 3px 0 0 #0b5394; }
+  #mn nav i { display: inline-flex; justify-content: center; width: 22px; color: #5b7088; }
+  #mn nav a:hover i, #mn nav button:hover i, #mn nav a.on i { color: #0b5394; }
+  #mn .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  #mn .sep { height: 1px; margin: 6px 16px; background: #e3e9ef; }
+  #mn .pie { padding: 10px 16px 14px; font-size: 11.5px; line-height: 1.5; color: #7a8794; border-top: 1px solid #e3e9ef; }
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+    body.con-menu #mn { display: flex; }
+    body.con-menu iframe#app { left: 290px; width: calc(100% - 290px); }
+    body.con-menu #barra { left: 290px; }
+  }
 </style>
 </head>
 <body>
+<aside id="mn" aria-label="Menú"></aside>
 <div id="barra"><i></i></div>
 <iframe id="app" title="CMMS Supe" allow="camera; clipboard-write; fullscreen" referrerpolicy="no-referrer"></iframe>
 <div id="aviso">Está tardando más de lo normal. <a id="directo" href="#">Abrir directamente</a></div>
@@ -51,7 +75,7 @@
   var APP_EXEC = 'https://script.google.com/macros/s/AKfycbxGrhYxtcLeh5DjNIbgCF2VgjboH9m407Wx1DsJpNnxF_bVaeSQN6OSqKLsf7ah6yOj/exec';
   // ▲▲▲ Debe verse así: https://script.google.com/macros/s/XXXXXXXX/exec  ▲▲▲
 
-  var f = document.getElementById('app'), barra = document.getElementById('barra'), aviso = document.getElementById('aviso');
+  var f = document.getElementById('app'), barra = document.getElementById('barra'), aviso = document.getElementById('aviso'), mn = document.getElementById('mn');
 
   // Seguridad: solo se acepta una dirección /exec de Apps Script (nada de otros sitios).
   var ok = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(APP_EXEC);
@@ -60,14 +84,126 @@
     return;
   }
 
-  // Los parámetros de esta página (?otm=442&f=... / ?vista=dashboard) pasan tal cual a la app.
-  var destino = APP_EXEC + (location.search || '');
-  document.getElementById('directo').href = destino;
-  f.src = destino;
+  // ---------- Íconos (mismos del sistema) ----------
+  var P = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/>',
+    plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+    dash: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    chart: '<path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    belloff: '<path d="M8.7 3A6 6 0 0 1 18 8c0 2.7.5 4.8 1.2 6.3"/><path d="M17 17H3s3-2 3-9c0-.7.1-1.3.3-1.9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>'
+  };
+  function ico(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
 
+  // ---------- Opciones del menú: [ícono, texto, parámetros de la dirección, clave de "pantalla actual", solo jefatura] ----------
+  function OPCIONES(rol) {
+    return [
+      ['home', 'Inicio', '', 'inicio', false],
+      ['plus', 'Nueva OTM', '?vista=registro', 'registro', false],
+      ['file', 'Ver / imprimir OTM', '?vista=otm', 'otm', false],
+      [rol === 'jefatura' ? 'dash' : 'search', rol === 'jefatura' ? 'Dashboard' : 'Buscador de OTM', '?vista=dashboard', 'dashboard', false],
+      ['chart', 'Informe PDF', '?vista=informe', 'informe', true],
+      ['clock', 'Bitácora', '?vista=bitacora', 'bitacora', true]
+    ].filter(function (o) { return !o[4] || rol === 'jefatura'; });
+  }
+  function actual() {   // qué pantalla se está viendo (según la dirección)
+    var q = new URLSearchParams(location.search), v = q.get('vista') || '';
+    if (v) return v;
+    return q.get('otm') ? 'otm' : 'inicio';
+  }
+
+  // ---------- Carga del sistema ----------
+  var fuente = null, fuenteO = '', tCerrar = null;   // ventana del sistema (la que mandó el último mensaje) y su origen: sirven para responderle
+  function cargar() {
+    var destino = APP_EXEC + (location.search || '');
+    document.getElementById('directo').href = destino;
+    barra.style.display = ''; barra.style.opacity = '1'; aviso.style.display = 'none';
+    f.src = destino;
+    clearTimeout(cargar.t);
+    cargar.t = setTimeout(function () { if (barra.style.opacity !== '0') aviso.style.display = 'block'; }, 15000);
+  }
   function listo() { barra.style.opacity = '0'; aviso.style.display = 'none'; setTimeout(function () { barra.style.display = 'none'; }, 350); }
   f.addEventListener('load', listo);
-  setTimeout(function () { if (barra.style.display !== 'none' && barra.style.opacity !== '0') aviso.style.display = 'block'; }, 15000);
+
+  // ---------- Sesión para pintar el menú (solo nombre, cargo y rol; sin PIN ni token) ----------
+  var ses = null;
+  try { ses = JSON.parse(sessionStorage.getItem('cm_marco_ses') || 'null'); } catch (e) {}
+  function guardar() { try { if (ses) sessionStorage.setItem('cm_marco_ses', JSON.stringify(ses)); else sessionStorage.removeItem('cm_marco_ses'); } catch (e) {} }
+
+  function pintar() {
+    var pc = window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;
+    document.body.classList.toggle('con-menu', !!(ses && ses.nombre !== undefined && pc));
+    mn.innerHTML = '';
+    if (!ses) return;
+    var h = document.createElement('div'); h.className = 'h';
+    var s1 = document.createElement('small'); s1.textContent = 'CMMS Supe';
+    var b = document.createElement('b'); b.textContent = ses.nombre || 'Bienvenido';
+    var sp = document.createElement('span'); sp.textContent = ses.cargo || (ses.rol === 'jefatura' ? 'JEFATURA' : '');
+    h.appendChild(s1); h.appendChild(b); h.appendChild(sp); mn.appendChild(h);
+    var nav = document.createElement('nav'), cur = actual();
+    OPCIONES(ses.rol).forEach(function (o) {
+      var a = document.createElement('a'); a.href = location.pathname + o[2]; a.dataset.q = o[2];
+      if (o[3] === cur) a.className = 'on';
+      a.innerHTML = '<i>' + ico(o[0]) + '</i>'; a.appendChild(document.createTextNode(o[1]));
+      nav.appendChild(a);
+    });
+    var sep = document.createElement('div'); sep.className = 'sep'; nav.appendChild(sep);
+    var bs = document.createElement('button'); bs.type = 'button'; bs.id = 'mn-snd';
+    bs.innerHTML = '<i>' + ico(ses.snd === false ? 'belloff' : 'bell') + '</i>'; bs.appendChild(document.createTextNode('Sonidos: ' + (ses.snd === false ? 'No' : 'Sí')));
+    var bo = document.createElement('button'); bo.type = 'button'; bo.id = 'mn-out';
+    bo.innerHTML = '<i>' + ico('logout') + '</i>'; bo.appendChild(document.createTextNode('Cerrar sesión'));
+    nav.appendChild(bs); nav.appendChild(bo); mn.appendChild(nav);
+    var pie = document.createElement('div'); pie.className = 'pie'; pie.innerHTML = 'Elaborado por la Jefatura de Servicios Generales<br>Hospital de Supe'; mn.appendChild(pie);
+  }
+
+  // Clic en una opción: solo cambia el contenido de la derecha (el menú no se recarga)
+  mn.addEventListener('click', function (ev) {
+    var a = ev.target.closest('a');
+    if (a) {
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) return;   // abrir en pestaña nueva: comportamiento normal
+      ev.preventDefault();
+      history.pushState(null, '', location.pathname + a.dataset.q);
+      pintar(); cargar(); return;
+    }
+    if (ev.target.closest('#mn-snd')) {
+      var nuevo = !(ses && ses.snd === false);   // si estaba activado → se apaga
+      if (fuente) { try { fuente.postMessage({cmms: 1, t: 'snd', v: !nuevo}, fuenteO); } catch (e) {} }
+      if (ses) { ses.snd = !nuevo; guardar(); pintar(); }
+      return;
+    }
+    if (ev.target.closest('#mn-out')) {
+      if (fuente) { try { fuente.postMessage({cmms: 1, t: 'cerrar'}, fuenteO); } catch (e) {} tCerrar = setTimeout(cerrado, 1500); }   // si no responde, se cierra igual
+      else cerrado();
+    }
+  });
+  function cerrado() { clearTimeout(tCerrar); ses = null; guardar(); pintar(); history.replaceState(null, '', location.pathname); cargar(); }
+  window.addEventListener('popstate', function () { pintar(); cargar(); });   // botones atrás/adelante
+  window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').addEventListener('change', pintar);
+
+  // ---------- Conversación con el sistema (iframe). Solo se aceptan mensajes de Google (googleusercontent.com) ----------
+  window.addEventListener('message', function (e) {
+    var m = e.data, host = '';
+    try { host = new URL(e.origin).hostname; } catch (x) {}
+    if (!m || m.cmms !== 1 || !/(^|\.)googleusercontent\.com$/.test(host)) return;
+    fuente = e.source; fuenteO = e.origin;
+    if (m.t === 'hola') {
+      var pc = window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;
+      if (pc) { try { e.source.postMessage({cmms: 1, t: 'externo'}, e.origin); } catch (x) {} }   // "yo dibujo el menú"
+    } else if (m.t === 'sesion') {
+      ses = { nombre: String(m.nombre || '').slice(0, 120), cargo: String(m.cargo || '').slice(0, 80), rol: m.rol === 'jefatura' ? 'jefatura' : 'tecnico', snd: m.snd !== false };
+      guardar(); pintar();
+    } else if (m.t === 'sinsesion') {
+      ses = null; guardar(); pintar();
+    } else if (m.t === 'cerrado') {
+      cerrado();
+    }
+  });
+
+  pintar(); cargar();
 })();
 </script>
 </body>
