@@ -72,7 +72,7 @@
 <script>
 (function () {
   // ▼▼▼ PEGA AQUÍ la dirección /exec de tu web app (Implementar → Administrar implementaciones → Aplicación web) ▼▼▼
-  var APP_EXEC = 'https://script.google.com/macros/s/AKfycbxGrhYxtcLeh5DjNIbgCF2VgjboH9m407Wx1DsJpNnxF_bVaeSQN6OSqKLsf7ah6yOj/exec';
+  var APP_EXEC = 'PEGA_AQUI_LA_DIRECCION_EXEC';
   // ▲▲▲ Debe verse así: https://script.google.com/macros/s/XXXXXXXX/exec  ▲▲▲
 
   var f = document.getElementById('app'), barra = document.getElementById('barra'), aviso = document.getElementById('aviso'), mn = document.getElementById('mn');
@@ -92,6 +92,8 @@
     dash: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     chart: '<path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>',
+    report: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     belloff: '<path d="M8.7 3A6 6 0 0 1 18 8c0 2.7.5 4.8 1.2 6.3"/><path d="M17 17H3s3-2 3-9c0-.7.1-1.3.3-1.9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
@@ -105,6 +107,8 @@
       ['home', 'Inicio', '', 'inicio', false],
       ['plus', 'Nueva OTM', '?vista=registro', 'registro', false],
       ['file', 'Ver / imprimir OTM', '?vista=otm', 'otm', false],
+      ['report', 'Reporte diario', '?vista=reporte', 'reporte', false],   // debe coincidir con Login.html
+      ['list', 'Ver reportes', '?vista=reportes', 'reportes', false],
       [rol === 'jefatura' ? 'dash' : 'search', rol === 'jefatura' ? 'Dashboard' : 'Buscador de OTM', '?vista=dashboard', 'dashboard', false],
       ['chart', 'Informe PDF', '?vista=informe', 'informe', true],
       ['clock', 'Bitácora', '?vista=bitacora', 'bitacora', true]
