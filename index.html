@@ -54,6 +54,7 @@
   #mn nav i { display: inline-flex; justify-content: center; width: 22px; color: #5b7088; }
   #mn nav a:hover i, #mn nav button:hover i, #mn nav a.on i { color: #0b5394; }
   #mn .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  #mn .gt { margin: 8px 16px 0; padding: 14px 2px 4px; border-top: 1px solid #e3e9ef; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #7a8794; }   /* encabezado de grupo */
   #mn .sep { height: 1px; margin: 6px 16px; background: #e3e9ef; }
   #mn .pie { padding: 10px 16px 14px; font-size: 11.5px; line-height: 1.5; color: #7a8794; border-top: 1px solid #e3e9ef; }
   @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
@@ -104,14 +105,14 @@
   // ---------- Opciones del menú: [ícono, texto, parámetros de la dirección, clave de "pantalla actual", solo jefatura] ----------
   function OPCIONES(rol) {
     return [
-      ['home', 'Inicio', '', 'inicio', false],
-      ['plus', 'Nueva OTM', '?vista=registro', 'registro', false],
-      ['file', 'Ver / imprimir OTM', '?vista=otm', 'otm', false],
-      ['report', 'Reporte diario', '?vista=reporte', 'reporte', false],   // debe coincidir con Login.html
-      ['list', 'Ver reportes', '?vista=reportes', 'reportes', false],
-      [rol === 'jefatura' ? 'dash' : 'search', rol === 'jefatura' ? 'Dashboard' : 'Buscador de OTM', '?vista=dashboard', 'dashboard', false],
-      ['chart', 'Informe PDF', '?vista=informe', 'informe', true],
-      ['clock', 'Bitácora', '?vista=bitacora', 'bitacora', true]
+      ['home', 'Inicio', '', 'inicio', false, ''],
+      ['plus', 'Nueva OTM', '?vista=registro', 'registro', false, 'Órdenes de trabajo (OTM)'],
+      ['file', 'Ver / imprimir OTM', '?vista=otm', 'otm', false, 'Órdenes de trabajo (OTM)'],
+      ['report', 'Reporte diario', '?vista=reporte', 'reporte', false, 'Reportes diarios'],   // debe coincidir con Login.html
+      ['list', 'Ver reportes', '?vista=reportes', 'reportes', false, 'Reportes diarios'],
+      [rol === 'jefatura' ? 'dash' : 'search', rol === 'jefatura' ? 'Dashboard' : 'Buscador de OTM', '?vista=dashboard', 'dashboard', false, 'Reportes y analítica (KPIs)'],
+      ['chart', 'Informe PDF', '?vista=informe', 'informe', true, 'Reportes y analítica (KPIs)'],
+      ['clock', 'Bitácora', '?vista=bitacora', 'bitacora', true, 'Reportes y analítica (KPIs)']   // 6.º dato = encabezado del grupo
     ].filter(function (o) { return !o[4] || rol === 'jefatura'; });
   }
   function actual() {   // qué pantalla se está viendo (según la dirección)
@@ -149,13 +150,16 @@
     var sp = document.createElement('span'); sp.textContent = ses.cargo || (ses.rol === 'jefatura' ? 'JEFATURA' : '');
     h.appendChild(s1); h.appendChild(b); h.appendChild(sp); mn.appendChild(h);
     var nav = document.createElement('nav'), cur = actual();
+    var grupo = '';
     OPCIONES(ses.rol).forEach(function (o) {
+      if (o[5] && o[5] !== grupo) { var gt = document.createElement('div'); gt.className = 'gt'; gt.textContent = o[5]; nav.appendChild(gt); }   // encabezado cuando cambia el grupo
+      grupo = o[5];
       var a = document.createElement('a'); a.href = location.pathname + o[2]; a.dataset.q = o[2];
       if (o[3] === cur) a.className = 'on';
       a.innerHTML = '<i>' + ico(o[0]) + '</i>'; a.appendChild(document.createTextNode(o[1]));
       nav.appendChild(a);
     });
-    var sep = document.createElement('div'); sep.className = 'sep'; nav.appendChild(sep);
+    var sep = document.createElement('div'); sep.className = 'gt'; sep.textContent = 'Configuración'; nav.appendChild(sep);
     var bs = document.createElement('button'); bs.type = 'button'; bs.id = 'mn-snd';
     bs.innerHTML = '<i>' + ico(ses.snd === false ? 'belloff' : 'bell') + '</i>'; bs.appendChild(document.createTextNode('Sonidos: ' + (ses.snd === false ? 'No' : 'Sí')));
     var bo = document.createElement('button'); bo.type = 'button'; bo.id = 'mn-out';
