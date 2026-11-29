@@ -113,7 +113,8 @@
       [rol === 'jefatura' ? 'dash' : 'search', rol === 'jefatura' ? 'Dashboard' : 'Buscador de OTM', '?vista=dashboard', 'dashboard', false, 'Reportes y analítica (KPIs)'],
       ['chart', 'Informe PDF', '?vista=informe', 'informe', true, 'Reportes y analítica (KPIs)'],
       ['clock', 'Bitácora', '?vista=bitacora', 'bitacora', true, 'Reportes y analítica (KPIs)']   // 6.º dato = encabezado del grupo
-    ].filter(function (o) { return !o[4] || rol === 'jefatura'; });
+    ].filter(function (o) { return !o[4] || rol === 'jefatura'; })
+     .filter(function (o) { return rol !== 'consulta' || o[3] === 'inicio' || o[3] === 'reportes'; });   // áreas usuarias: solo Inicio y ver reportes (igual que Login.html)
   }
   function actual() {   // qué pantalla se está viendo (según la dirección)
     var q = new URLSearchParams(location.search), v = q.get('vista') || '';
@@ -202,7 +203,7 @@
       var pc = window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;
       if (pc) { try { e.source.postMessage({cmms: 1, t: 'externo'}, e.origin); } catch (x) {} }   // "yo dibujo el menú"
     } else if (m.t === 'sesion') {
-      ses = { nombre: String(m.nombre || '').slice(0, 120), cargo: String(m.cargo || '').slice(0, 80), rol: m.rol === 'jefatura' ? 'jefatura' : 'tecnico', snd: m.snd !== false };
+      ses = { nombre: String(m.nombre || '').slice(0, 120), cargo: String(m.cargo || '').slice(0, 80), rol: m.rol === 'jefatura' ? 'jefatura' : (m.rol === 'consulta' ? 'consulta' : 'tecnico'), snd: m.snd !== false };
       guardar(); pintar();
     } else if (m.t === 'sinsesion') {
       ses = null; guardar(); pintar();
