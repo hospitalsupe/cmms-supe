@@ -113,7 +113,7 @@
       ['file', 'Ver / imprimir OTM', '?vista=otm', 'otm', false, 'Órdenes de trabajo (OTM)'],
       ['report', 'Reporte diario', '?vista=reporte', 'reporte', false, 'Reportes diarios'],   // debe coincidir con Login.html
       ['list', 'Ver / imprimir reporte', '?vista=reportes', 'reportes', false, 'Reportes diarios'],
-      [rol === 'jefatura' ? 'dash' : 'search', rol === 'jefatura' ? 'Dashboard' : 'Buscador de OTM', '?vista=dashboard', 'dashboard', false, 'Reportes y analítica (KPIs)'],
+      [rol === 'jefatura' ? 'dash' : 'search', rol === 'jefatura' ? 'Dashboard' : 'Consulta y OTM', '?vista=dashboard', 'dashboard', false, 'Reportes y analítica (KPIs)'],
       ['chart', 'Informe PDF', '?vista=informe', 'informe', 'inf', 'Reportes y analítica (KPIs)'],   // 'inf' = jefatura siempre; el técnico solo si la regla está en Sí (ses.inf, igual que en Login.html)
       ['clock', 'Bitácora', '?vista=bitacora', 'bitacora', true, 'Reportes y analítica (KPIs)']   // 6.º dato = encabezado del grupo
     ].filter(function (o) { return o[4] === 'inf' ? (rol === 'jefatura' || (rol === 'tecnico' && !!(ses && ses.inf))) : (!o[4] || rol === 'jefatura'); })
