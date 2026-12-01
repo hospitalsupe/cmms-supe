@@ -100,7 +100,8 @@
     belloff: '<path d="M8.7 3A6 6 0 0 1 18 8c0 2.7.5 4.8 1.2 6.3"/><path d="M17 17H3s3-2 3-9c0-.7.1-1.3.3-1.9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
     sliders: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
-    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>'
   };
   function ico(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
 
@@ -163,6 +164,9 @@
       nav.appendChild(a);
     });
     var sep = document.createElement('div'); sep.className = 'gt'; sep.textContent = 'Configuración'; nav.appendChild(sep);
+    var ay = document.createElement('a'); ay.href = location.pathname + '?vista=ayuda'; ay.dataset.q = '?vista=ayuda';   // Ayuda: todos los roles (igual que en Login.html)
+    if (cur === 'ayuda') ay.className = 'on';
+    ay.innerHTML = '<i>' + ico('help') + '</i>'; ay.appendChild(document.createTextNode('Ayuda')); nav.appendChild(ay);
     if (ses.rol === 'jefatura') {   // Administración: solo jefatura (igual que en Login.html)
       var ad = document.createElement('a'); ad.href = location.pathname + '?vista=admin'; ad.dataset.q = '?vista=admin';
       if (cur === 'admin') ad.className = 'on';
