@@ -1,236 +1,343 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
-<title>CMMS Supe</title>
-<!-- Ícono de la pestaña: archivos "icono.png" (logo negro, fondo transparente), "icono-claro.png" (logo blanco) e "icono-app.png" (fondo blanco, para el celular) en esta misma carpeta. -->
-<link rel="icon" href="icono.png" media="(prefers-color-scheme: light)">
-<link rel="icon" href="icono-claro.png" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="icono-app.png">
 <!--
 =====================================================================================
-  CMMS SUPE – PÁGINA MARCO (GitHub Pages)
-  Hospital de Supe · Jefatura de Servicios Generales
-
-  QUÉ HACE
-    1) Muestra la web app de Apps Script dentro de esta página, a pantalla completa, para que
-       no aparezca la franja de Google "Un usuario de Google Apps Script creó esta aplicación".
-    2) En COMPUTADOR dibuja el MENÚ LATERAL aquí, para que no desaparezca al cambiar de pantalla
-       (solo se vuelve a cargar el contenido de la derecha). En celular no dibuja nada: el sistema
-       usa su propio menú deslizable (☰).
-    Esta página NO guarda claves ni datos de OTM: todo (login, OTM, fotos) sigue en Apps Script.
-    Solo recuerda, en esta pestaña, el nombre/cargo/rol para pintar el menú (sessionStorage).
-
-  MANTENIMIENTO (lo único que se toca)
-    · APP_EXEC (más abajo) = dirección /exec de la implementación. NO cambia mientras actualices
-      con: Implementar → Administrar implementaciones → lápiz → Nueva versión.
-    · Opciones del menú: lista OPCIONES (más abajo). Deben coincidir con las de Login.html (función "opciones").
-    · Colores, ancho del menú (290px): bloque <style>.
-    · Conversación con el sistema (postMessage): ver el bloque "Página marco" en el script del menú de Login.html.
+ Ayuda.html · CMMS Supe · Manual de uso dentro del sistema (?vista=ayuda)
+=====================================================================================
+ SERVIDOR: ninguno. Es una página de lectura; solo pide ingresar (para conocer el ROL y mostrar lo que le corresponde).
+ QUÉ MUESTRA: temas desplegables ("Toca un tema para abrirlo"). Cada tema lleva data-r="..." con los roles que lo ven:
+     t = técnico · j = jefatura · c = consulta (áreas usuarias).   Ej.: data-r="t j" lo ven técnicos y jefatura.
+ CÓMO AGREGAR O CAMBIAR UN TEMA (sin programar): copia un bloque <details class="tm" data-r="t j"> ... </details>,
+     cambia el título (<summary>) y el texto. Usa <ol> para pasos numerados y <ul> para listas. El buscador y
+     el filtro por rol funcionan solos. Si cambias un NOMBRE DE BOTÓN en alguna pantalla, corrígelo también aquí.
+ IMPRIMIR: el botón "Imprimir manual" abre el diálogo de impresión con todos los temas abiertos.
+ MENÚ: la opción "Ayuda" está en dos lugares: Login.html (celular) y pagina/index.html (computador).
+ NOTA: este archivo se evalúa como plantilla (incluir_('Login')). No escribas marcadores de plantilla dentro de comentarios.
 =====================================================================================
 -->
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ayuda</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
-  iframe#app { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; border: 0; background: #fff; }
-  /* Barra fina de carga (mientras Apps Script responde). */
-  #barra { position: fixed; left: 0; right: 0; top: 0; height: 3px; overflow: hidden; z-index: 5; transition: opacity .3s; }
-  #barra i { display: block; height: 100%; width: 40%; background: #1a5c9a; border-radius: 3px; animation: ir 1.1s ease-in-out infinite; }
-  @keyframes ir { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
-  #aviso { display: none; position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 14px; line-height: 1.4; color: #444; z-index: 6; }
-  #aviso a { color: #1a5c9a; font-weight: 600; }
-
-  /* ---- Menú lateral (solo computador: pantalla ancha + mouse) ---- */
-  #mn { display: none; position: fixed; top: 0; bottom: 0; left: 0; width: 290px; box-sizing: border-box; background: #fff; border-right: 1px solid #d5dde6; z-index: 10; flex-direction: column; color: #1c2733; }
-  #mn .h { padding: 18px 16px 14px; background: #0b5394; color: #fff; }
-  #mn .h small { display: block; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; opacity: .8; }
-  #mn .h b { display: block; margin-top: 6px; font-size: 15px; line-height: 1.3; }
-  #mn .h span { display: block; margin-top: 2px; font-size: 12.5px; opacity: .85; }
-  #mn nav { flex: 1; overflow: auto; padding: 8px 0; display: flex; flex-direction: column; }
-  #mn nav a, #mn nav button { box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 18px; border: 0; background: #fff; text-align: left; font: inherit; font-size: 15px; color: #1c2733; text-decoration: none; cursor: pointer; }
-  #mn nav a:hover, #mn nav button:hover { background: #eef5fc; }
-  #mn nav a.on { background: #eef5fc; color: #0b5394; font-weight: 600; box-shadow: inset 3px 0 0 #0b5394; }
-  #mn nav i { display: inline-flex; justify-content: center; width: 22px; color: #5b7088; }
-  #mn nav a:hover i, #mn nav button:hover i, #mn nav a.on i { color: #0b5394; }
-  #mn .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-  #mn .gt { margin: 8px 16px 0; padding: 14px 2px 4px; border-top: 1px solid #e3e9ef; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #7a8794; }   /* encabezado de grupo */
-  #mn .sep { height: 1px; margin: 6px 16px; background: #e3e9ef; }
-  #mn .pie { padding: 10px 16px 14px; font-size: 11.5px; line-height: 1.5; color: #7a8794; border-top: 1px solid #e3e9ef; }
-  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
-    body.con-menu #mn { display: flex; }
-    body.con-menu iframe#app { left: 290px; width: calc(100% - 290px); }
-    body.con-menu #barra { left: 290px; }
-  }
+#ay{--azul:#0b5394;--tinta:#1c2733;--gris:#5d6b7a;--linea:#d5dde6;--fondo:#f3f6f9;--ok:#1d6b32;--av:#8a5a00;--mal:#9b2218;
+  font-family:'Segoe UI',Roboto,Arial,sans-serif;color:var(--tinta);background:var(--fondo);min-height:100vh;font-size:16px;line-height:1.5;padding-bottom:50px}
+#ay *{box-sizing:border-box}
+#ay .w{max-width:820px;margin:0 auto;padding:0 12px}
+#ay .hide{display:none!important}
+#ay .intro{margin:16px 2px 6px;color:var(--gris);font-size:15px}
+#ay .bq{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#ay .bq input{flex:1;min-width:200px;min-height:50px;border:1px solid #c3cfdb;border-radius:10px;padding:8px 14px;font-size:16px;background:#fff;color:var(--tinta)}
+#ay .btn{min-height:50px;padding:8px 18px;border-radius:10px;border:1px solid var(--azul);background:#fff;color:var(--azul);font:inherit;font-weight:600;cursor:pointer}
+#ay input:focus-visible,#ay button:focus-visible,#ay summary:focus-visible{outline:3px solid #f6b26b;outline-offset:1px}
+#ay .gh{margin:22px 2px 6px;font-size:13px;letter-spacing:.5px;color:var(--azul);text-transform:uppercase;font-weight:700}
+#ay details.tm{background:#fff;border:1px solid var(--linea);border-radius:12px;margin-top:8px}
+#ay details.tm summary{list-style:none;cursor:pointer;padding:15px 44px 15px 16px;font-weight:700;font-size:17px;position:relative;min-height:54px}
+#ay details.tm summary::-webkit-details-marker{display:none}
+#ay details.tm summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:26px;color:var(--azul);font-weight:400}
+#ay details.tm[open] summary::after{content:"−"}
+#ay details.tm[open] summary{border-bottom:1px solid var(--linea);color:var(--azul)}
+#ay .cu{padding:6px 16px 16px}
+#ay .cu p{margin:10px 0}
+#ay .cu ol,#ay .cu ul{margin:8px 0;padding-left:24px}#ay .cu li{margin:7px 0}
+#ay .cu b{color:var(--tinta)}
+#ay .bt{display:inline-block;padding:1px 9px;border-radius:7px;background:#e7eef6;color:var(--azul);font-weight:700;white-space:nowrap}
+#ay .tip{margin:12px 0 4px;padding:10px 12px;border-radius:8px;background:#fff8ec;border:1px solid #f0d68a;color:#7a4a00;font-size:15px}
+#ay .vacio{padding:26px 12px;text-align:center;color:var(--gris)}
+/* Impresión: todos los temas abiertos, sin barra ni buscador */
+@media print{
+  #ay{background:#fff;font-size:12pt}
+  #ay .cmtop,#ay .bq,#ay .intro{display:none!important}
+  #ay details.tm{break-inside:avoid;border-color:#999}
+  #ay details.tm summary::after{display:none}
+}
 </style>
-</head>
-<body>
-<aside id="mn" aria-label="Menú"></aside>
-<div id="barra"><i></i></div>
-<iframe id="app" title="CMMS Supe" allow="camera; clipboard-write; fullscreen" referrerpolicy="no-referrer"></iframe>
-<div id="aviso">Está tardando más de lo normal. <a id="directo" href="#">Abrir directamente</a></div>
+
+<body style="margin:0">
+<?!= incluir_('Login') ?>
+<div id="ay">
+<div class="cmtop">
+  <span><small class="mk">CMMS Supe</small><span class="tt">AYUDA</span></span>
+</div>
+<div class="w">
+  <p class="intro" id="y-intro">Toca un tema para abrirlo. Si no encuentras lo que buscas, escribe una palabra en el buscador (por ejemplo: <i>foto</i>, <i>PIN</i>, <i>borrador</i>).</p>
+  <div class="bq">
+    <input id="y-q" type="search" maxlength="60" autocomplete="off" placeholder="Buscar en la ayuda" aria-label="Buscar en la ayuda">
+    <button type="button" class="btn" id="y-imp">Imprimir manual</button>
+  </div>
+  <div id="y-vacio" class="vacio hide">No hay temas con esa palabra. Prueba con otra.</div>
+
+  <!-- ========================= PARA TODOS ========================= -->
+  <div class="gh" data-r="t j c">Para todos</div>
+
+  <details class="tm" data-r="t j c"><summary>Cómo ingresar y salir</summary><div class="cu">
+    <ol>
+      <li>Escribe tu <b>DNI</b> y tu <b>PIN</b> y toca <span class="bt">Entrar</span>.</li>
+      <li>La primera vez tu PIN es tu mismo DNI. El sistema te recomendará crear uno propio: hazlo, así nadie más puede entrar con tu nombre.</li>
+      <li>Para salir, abre el menú y toca <span class="bt">Cerrar sesión</span>. Hazlo siempre si usas un celular o computador que no es tuyo.</li>
+    </ol>
+    <p>Si te equivocas varias veces con el PIN, el sistema bloquea el ingreso por un rato. Espera unos minutos o pide a la jefatura que reinicie tu PIN.</p>
+    <p>La sesión se cierra sola después de varias horas: solo vuelve a ingresar.</p>
+  </div></details>
+
+  <details class="tm" data-r="t j c"><summary>El menú: dónde está cada cosa</summary><div class="cu">
+    <ul>
+      <li><b>En computador:</b> el menú está fijo a la izquierda.</li>
+      <li><b>En celular:</b> toca el botón de las tres rayas (☰) arriba para abrirlo.</li>
+    </ul>
+    <p>Desde el menú vas a <i>Inicio</i>, <i>Nueva OTM</i>, <i>Reporte diario</i>, <i>Ver / imprimir</i> y a <i>Mi cuenta y pantalla</i>. Cada persona ve solo lo que le corresponde según su rol.</p>
+  </div></details>
+
+  <details class="tm" data-r="t j c"><summary>Mi cuenta y pantalla (cambiar mi PIN, letra grande, modo noche)</summary><div class="cu">
+    <p>En el menú toca <span class="bt">Mi cuenta y pantalla</span>. Ahí puedes:</p>
+    <ul>
+      <li><b>Cambiar tu PIN</b> (escribe el actual y luego el nuevo).</li>
+      <li><b>Tamaño de letra:</b> Normal, Grande o Muy grande. Si te cuesta leer, escoge Grande.</li>
+      <li><b>Modo noche:</b> fondo oscuro, más cómodo en la guardia de noche.</li>
+    </ul>
+    <p>Estos cambios se guardan en el aparato que usas. Si entras desde otro celular o computador, vuelve a escogerlos.</p>
+  </div></details>
+
+  <!-- ========================= TÉCNICOS Y JEFATURA ========================= -->
+  <div class="gh" data-r="t j">Órdenes de trabajo (OTM)</div>
+
+  <details class="tm" data-r="t j"><summary>Registrar una OTM paso a paso</summary><div class="cu">
+    <ol>
+      <li>Menú → <span class="bt">Nueva OTM</span>.</li>
+      <li>Busca el equipo. Cuando aparezca, revisa que sea el correcto y toca <span class="bt">Confirmar equipo</span>. Si no es, toca <span class="bt">No es este equipo</span>.</li>
+      <li>Marca la <b>criticidad</b> (ALTA, MEDIA o BAJA), si fue <b>IMPREVISTO</b> o <b>PROGRAMADO</b> y si fue <b>PREVENTIVO</b> o <b>CORRECTIVO</b>.</li>
+      <li>Con <span class="bt">+ Agregar actividad</span> escribe lo que hiciste, una actividad por línea.</li>
+      <li>Si usaste repuestos o materiales, toca <span class="bt">+ Agregar repuesto o material</span>. Quienes trabajaron: <span class="bt">+ Agregar ejecutor</span>.</li>
+      <li>Agrega las fotos (mira el tema “Fotos”).</li>
+      <li>Al final toca <span class="bt">REGISTRAR OTM</span>. Aparecerá el número de la OTM; anótalo si lo necesitas.</li>
+    </ol>
+    <div class="tip">La <b>fecha de emisión</b> de la OTM es el día en que la registras, no la fecha en que se pidió el trabajo.</div>
+  </div></details>
+
+  <details class="tm" data-r="t j"><summary>Pausar y seguir después (borrador)</summary><div class="cu">
+    <p>Si tienes que dejar de llenar (te llamaron, se acabó el turno, se cerró la aplicación), no pierdes nada:</p>
+    <ul>
+      <li>El sistema <b>guarda solo</b> lo que escribes cada pocos segundos. También puedes tocar <span class="bt">Pausar y guardar borrador</span>.</li>
+      <li>Las <b>fotos también se guardan</b> en el borrador.</li>
+      <li>Al volver a la misma pantalla verás el aviso <i>“Borrador recuperado”</i> con dos botones: <span class="bt">Continuar esa OTM</span> y <span class="bt">Descartar borrador</span>.</li>
+    </ul>
+    <p>El borrador de una OTM dura <b>7 días</b>; el del reporte diario, <b>16 horas</b>. Pasado ese tiempo se borra solo. Al registrar la OTM o guardar el reporte, el borrador desaparece.</p>
+  </div></details>
+
+  <details class="tm" data-r="t j"><summary>Fotos: cámara, galería y el sello</summary><div class="cu">
+    <ul>
+      <li><span class="bt">Tomar foto</span> abre la cámara. La foto sale con un <b>sello</b> visible: fecha, hora y quién la tomó. Esto sirve para demostrar que se tomó en el momento.</li>
+      <li><span class="bt">Subir de galería</span> (solo en la OTM) sirve para una foto que ya tienes en el celular. Queda anotado que es <b>de galería</b>.</li>
+      <li>En el <b>reporte diario</b> solo se puede tomar la foto con la cámara en ese momento.</li>
+      <li>Máximo <b>3 fotos</b> por OTM.</li>
+    </ul>
+    <p>Si el celular no abre la cámara, permite el acceso a la cámara cuando el navegador lo pida (o en Ajustes del celular → permisos del navegador).</p>
+    <div class="tip">La jefatura puede ver de dónde salió cada foto y marcar como <b>sospechosa</b> una que no parezca real. Toma siempre la foto en el lugar y en el momento del trabajo.</div>
+  </div></details>
+
+  <details class="tm" data-r="t j"><summary>Ver e imprimir una OTM</summary><div class="cu">
+    <ol>
+      <li>Menú → <span class="bt">Ver / imprimir OTM</span>.</li>
+      <li>Busca la OTM por su número (o escanea el QR del equipo).</li>
+      <li>Usa el botón de imprimir. Sale en una sola hoja A4.</li>
+    </ol>
+  </div></details>
+
+  <div class="gh" data-r="t j">Reporte diario</div>
+
+  <details class="tm" data-r="t j"><summary>Llenar el reporte diario</summary><div class="cu">
+    <ol>
+      <li>Menú → <span class="bt">Reporte diario</span>.</li>
+      <li>Revisa que el <b>turno</b> sea el tuyo (DÍA o NOCHE; se propone según la hora).</li>
+      <li>Recorre los servicios y completa cada dato. Donde hay botones (por ejemplo Operativo / Inoperativo), solo toca el que corresponde.</li>
+      <li>En <b>balones de gas cambiados</b>, si no se cambió ninguno toca <span class="bt">NO SE CAMBIÓ GAS</span>.</li>
+      <li>Agrega la foto con <span class="bt">+ Agregar foto</span> (cámara en el momento).</li>
+      <li>Al terminar toca <span class="bt">GUARDAR REPORTE</span>.</li>
+    </ol>
+    <p>Si un valor es <b>imposible</b> (por ejemplo una presión que no existe), el sistema avisa y no deja guardar: revisa que no hayas escrito un cero de más. Si el valor es posible pero <b>fuera de lo normal</b>, se guarda y queda marcado para que la jefatura lo vea; algunos datos piden además una observación: escríbela.</p>
+    <div class="tip">¿Haces la ronda por varios servicios y te pueden interrumpir? Toca <span class="bt">Pausar y guardar borrador</span> y continúa después (el borrador del reporte dura 16 horas).</div>
+  </div></details>
+
+  <details class="tm" data-r="t j c"><summary>Ver, buscar e imprimir reportes diarios</summary><div class="cu">
+    <ol>
+      <li>Menú → <span class="bt">Ver / imprimir reporte</span>.</li>
+      <li>Escribe una palabra en el buscador (por ejemplo: <i>balón de gas cambiado</i>) y toca <span class="bt">Buscar</span>. Con <span class="bt">Limpiar</span> vuelves a ver todo.</li>
+      <li>Toca un reporte para abrirlo. Con <span class="bt">Imprimir / guardar PDF</span> lo imprimes o lo guardas como archivo.</li>
+      <li>Para volver, toca <span class="bt">← Volver a la lista</span>.</li>
+    </ol>
+    <p>Las <b>áreas usuarias</b> (usuario de consulta) solo pueden ver los reportes; no pueden cambiar nada.</p>
+  </div></details>
+
+  <details class="tm" data-r="t"><summary>Informe PDF (si aparece en tu menú)</summary><div class="cu">
+    <p>Si en el menú, dentro de <b>Reportes y analítica (KPIs)</b>, ves <span class="bt">Informe PDF</span>, puedes abrirlo. Es un resumen del mes o del año para imprimir o guardar como PDF.</p>
+    <ol>
+      <li>Menú → Reportes y analítica → <span class="bt">Informe PDF</span>.</li>
+      <li>Elige <span class="bt">Del mes</span> o <span class="bt">Del año</span>, el año, el mes y el servicio.</li>
+      <li>Toca <span class="bt">Imprimir / Guardar PDF</span>.</li>
+    </ol>
+    <p>Es una versión general: no muestra costos, horas-hombre ni nombres de personas. Si no ves la opción en tu menú, la jefatura no la tiene activada.</p>
+  </div></details>
+
+  <details class="tm" data-r="t j"><summary>Rol de turnos (quién está de turno y mis horas)</summary><div class="cu">
+    <p>Menú → Personal y turnos → <span class="bt">Rol de turnos</span>. Muestra el rol del mes que la jefatura prepara en el Google Sheets (archivo <b>Rol_AAAA</b>).</p>
+    <ol>
+      <li><b>Mi turno:</b> arriba ves tu turno de hoy y los próximos días, y cuántas horas llevas del mes frente a la meta.</li>
+      <li><b>Hoy en turno:</b> en el celular, quién está de día, de noche y de vacaciones.</li>
+      <li><b>Ver todo el mes:</b> la matriz completa. Puedes cambiar año, mes y área, e <span class="bt">Imprimir / Guardar PDF</span>.</li>
+    </ol>
+    <p>Códigos: <b>M</b> mañana (6 h) · <b>T</b> tarde (6 h) · <b>MT</b> mañana y tarde (12 h) · <b>N</b> noche (12 h) · <b>GD</b> guardia diurna (12 h) · <b>GN</b> guardia nocturna (12 h) · <b>V</b> vacaciones. La meta es de 150 horas al mes. Todo el personal (técnicos y jefatura) ve el rol completo, con horas y celulares.</p>
+  </div></details>
+
+  <details class="tm" data-r="t j"><summary>Cumpleaños y vacaciones programadas</summary><div class="cu">
+    <p>Menú → Personal y turnos → <span class="bt">Cumpleaños y vacaciones</span>.</p>
+    <ol>
+      <li><b>Cumpleaños:</b> una tarjeta por mes. El mes actual dice "Este mes" y el cumpleaños de hoy sale resaltado con la etiqueta "Hoy". Tu propio nombre sale en azul.</li>
+      <li><b>Vacaciones programadas:</b> el mes en que sale cada persona, del año que elijas arriba. Los días exactos están en el <b>Rol de turnos</b>.</li>
+      <li><b>En el Inicio:</b> debajo de "De turno hoy" aparece una línea con los cumpleaños de hoy y de los próximos 7 días. El día de tu cumpleaños verás además un saludo, una sola vez; puedes cerrarlo con el botón <span class="bt">Cerrar</span>.</li>
+    </ol>
+    <p>Todo se lee del Sheets: aquí no se puede escribir ni cambiar nada.</p>
+  </div></details>
+
+  <!-- ========================= SOLO JEFATURA ========================= -->
+  <div class="gh" data-r="j">Solo jefatura</div>
+
+  <details class="tm" data-r="j"><summary>Rol de turnos: cómo se llena y qué revisar</summary><div class="cu">
+    <ol>
+      <li>El rol se sigue escribiendo en el Google Sheets, un archivo por año llamado <b>Rol_2026</b>, <b>Rol_2027</b>… dentro de la carpeta del rol. Cada mes puede ir en una pestaña con cualquier nombre.</li>
+      <li>Cada pestaña debe tener la celda <b>MES:</b> seguida del mes y año (ejemplo: <b>DICIEMBRE 2026</b>). El sistema se guía por esa celda, no por el nombre de la pestaña.</li>
+      <li>En cada día escribe solo: <b>M, T, MT, N, GD, GN</b> o <b>VACACIONES</b>. Recomendado: en el Sheets usa Datos → Validación de datos → Lista de elementos, para que no haya errores de escritura.</li>
+      <li>Si el sistema encuentra un código que no conoce (por ejemplo TD) o dos pestañas del mismo mes, te lo avisa arriba en la pantalla del rol.</li>
+      <li>Las horas por turno y la meta mensual se cambian en Administración → Reglas → <b>Rol de turnos</b>.</li>
+      <li>La cuenta que publica el sistema debe tener acceso a la carpeta del rol en Drive.</li>
+      <li><b>Cumpleaños y vacaciones:</b> se leen de la pestaña <b>CUMPLEAÑOS/VACACIONES</b> del mismo archivo Rol_AAAA (el nombre debe contener "CUMPLE" o "VACACION"). En cada casillero de cumpleaños escribe <b>NOMBRE - DÍA</b>, una persona por línea (ejemplo: MAYCKOL MELCHOR CHAVEZ - 19). Una línea que empiece con "DIA" (ejemplo: DIA DEL TEC. MANTENIMIENTO - 23) se muestra como fecha especial. En vacaciones, el mes va escrito con letras (MARZO). Si algo no se entiende, aparece un aviso arriba en la pantalla.</li>
+      <li>Para que el saludo de cumpleaños le llegue a la persona, su nombre en la hoja debe parecerse al de su cuenta (se aceptan nombres en otro orden y un error de una letra).</li>
+    </ol>
+  </div></details>
+
+
+  <details class="tm" data-r="j"><summary>Dashboard, Informe PDF y Bitácora</summary><div class="cu">
+    <ul>
+      <li><b>Dashboard:</b> cifras y gráficos de las OTM, y el avance de la meta del mes.</li>
+      <li><b>Informe PDF:</b> el informe listo para imprimir o guardar (menú → Reportes y analítica → Informe PDF). Elige <b>Del mes</b> o <b>Del año</b>, el año, el mes y el servicio. Incluye una sección <b>Reporte diario de operación</b> (cumplimiento de reportes, alertas fuera de rango, temperaturas, gas de cocina y CO2) y otra de <b>Oxígeno</b>: balones Linde y presión de bancada, y un mapa de cuadros por servicio (verde normal, ámbar bajo la alerta mínima, rojo crítico, gris sin dato). La alerta mínima se cambia en Administración → Límites y el porcentaje «crítico» en Reglas.</li>
+      <li><b>Anexo diario (opcional):</b> en el informe <b>Del mes</b>, marca la casilla <span class="bt">Incluir anexo diario</span> para añadir al final una hoja con una línea por día y turno (si hubo reporte, cuántas alertas y quién lo hizo). Viene apagada.</li>
+      <li><b>¿Que los técnicos vean el Informe?</b> En Administración → Reglas, activa <i>Los técnicos pueden ver el Informe PDF</i>. Ellos ven una versión general: <b>sin</b> producción por técnico, costos, horas-hombre ni nombres de operadores.</li>
+      <li><b>Bitácora:</b> historial de quién hizo qué y cuándo (ingresos, OTM, reportes, fotos, cambios de ajustes).</li>
+    </ul>
+  </div></details>
+
+  <details class="tm" data-r="j"><summary>Administración · Usuarios</summary><div class="cu">
+    <p>Menú → <span class="bt">Administración</span> → pestaña <b>Usuarios</b>.</p>
+    <ul>
+      <li>Toca a una persona para cambiar su cargo, su rol (técnico o jefatura) o darla de baja.</li>
+      <li><b>Reiniciar PIN:</b> deja su PIN igual a su DNI; al ingresar se le pedirá crear uno nuevo.</li>
+      <li><span class="bt">+ Nuevo usuario</span> crea a una persona nueva o el usuario compartido de las áreas usuarias (consulta).</li>
+      <li>El sistema no deja darte de baja a ti mismo ni quedarte sin ninguna jefatura activa.</li>
+    </ul>
+  </div></details>
+
+  <details class="tm" data-r="j"><summary>Administración · Reglas, Listas y Límites</summary><div class="cu">
+    <p>Aquí cambias, sin tocar código, lo que antes estaba fijo. Cada cambio queda en la Bitácora y <b>no modifica lo ya registrado</b>.</p>
+    <ul>
+      <li><b>Reglas:</b> números y opciones Sí/No (meta de OTM al mes, horas del turno DÍA, si el técnico ve los reportes de todos, minutos para considerar una foto antigua…). Debajo de cada una ves el valor <b>original</b> y el botón <span class="bt">Restablecer</span>. Tras cambiar, toca <span class="bt">Guardar cambios</span>.</li>
+      <li><b>Listas:</b> las actividades del reporte diario y las causas de falla de la OTM. Con ↑ ↓ cambias el orden, con × quitas, con <span class="bt">+ Agregar opción</span> añades. Cada lista se guarda con su propio botón; <span class="bt">Volver a la lista original</span> la deja como venía.</li>
+      <li><b>Límites:</b> para cada dato numérico del reporte (presiones, temperaturas, cantidades):
+        <ul>
+          <li><b>Mínimo / Máximo imposible:</b> fuera de ese rango no se puede guardar.</li>
+          <li><b>Alerta mín. / máx.:</b> fuera de ese rango se guarda, pero queda marcado.</li>
+          <li>Casillero vacío = sin límite. Orden obligatorio: Mínimo ≤ Alerta mín. ≤ Alerta máx. ≤ Máximo.</li>
+          <li><span class="bt">No se pide</span> quita ese dato del reporte sin borrar lo antiguo.</li>
+        </ul></li>
+    </ul>
+  </div></details>
+
+  <details class="tm" data-r="j"><summary>Administración · Sistema (respaldo, actualizar datos, cerrar sesiones)</summary><div class="cu">
+    <ul>
+      <li><b>Estado:</b> cantidad de OTM, reportes, fotos y usuarios que aún usan PIN temporal.</li>
+      <li><b>Hacer respaldo ahora:</b> copia de las hojas a su carpeta (además del respaldo semanal automático).</li>
+      <li><b>Actualizar datos ahora:</b> úsalo si cambiaste algo a mano en la hoja de cálculo y no se ve reflejado. No borra nada.</li>
+      <li><b>Cerrar todas las sesiones:</b> saca a todas las personas. Úsalo si se perdió un celular o sospechas de un acceso indebido.</li>
+    </ul>
+  </div></details>
+
+  <details class="tm" data-r="j"><summary>Revisar fotos sospechosas</summary><div class="cu">
+    <p>Al ampliar una foto (en la OTM o en el reporte) verás de dónde salió: cámara en el momento, galería, o foto antigua. Si no te convence, toca <b>Marcar como sospechosa</b>; la marca queda en la foto y en la Bitácora. Con <b>Quitar la marca de sospechosa</b> la limpias.</p>
+  </div></details>
+
+  <!-- ========================= PROBLEMAS FRECUENTES ========================= -->
+  <div class="gh" data-r="t j c">Si algo no funciona</div>
+
+  <details class="tm" data-r="t j c"><summary>La pantalla no carga o se queda en blanco</summary><div class="cu">
+    <ol>
+      <li>Espera unos segundos: a veces tarda cuando hay poca señal.</li>
+      <li>Recarga la página (en computador: <b>Ctrl + F5</b>; en celular: desliza hacia abajo o cierra y vuelve a abrir).</li>
+      <li>Revisa tu internet.</li>
+      <li>Si sigue igual, avisa a la jefatura de Servicios Generales.</li>
+    </ol>
+  </div></details>
+
+  <details class="tm" data-r="t j"><summary>Se me cerró la aplicación a la mitad</summary><div class="cu">
+    <p>Entra de nuevo con tu DNI y PIN y ve a la misma pantalla (Nueva OTM o Reporte diario). Verás “Borrador recuperado” y podrás tocar <span class="bt">Continuar</span>. Lo que habías escrito (y las fotos) estará ahí.</p>
+  </div></details>
+
+  <details class="tm" data-r="t j"><summary>La foto no se sube o no sale la cámara</summary><div class="cu">
+    <ul>
+      <li>Permite el acceso a la cámara cuando el navegador lo pregunte.</li>
+      <li>Si ya lo negaste: Ajustes del celular → Aplicaciones → tu navegador → Permisos → Cámara.</li>
+      <li>Con poca señal la foto puede tardar; espera a que termine de subir antes de registrar.</li>
+      <li>Si la foto es muy antigua o no se tomó en el momento, la jefatura lo verá al revisarla: tómala de nuevo con la cámara.</li>
+    </ul>
+  </div></details>
+
+  <details class="tm" data-r="t j c"><summary>Olvidé mi PIN o me bloqueó</summary><div class="cu">
+    <p>Pide a la jefatura que <b>reinicie tu PIN</b>: quedará igual a tu DNI y al ingresar podrás crear uno nuevo. Si el bloqueo es por intentos fallidos, espera unos minutos.</p>
+  </div></details>
+
+  <details class="tm" data-r="t j c"><summary>Me sale “no tienes permiso” o “sesión vencida”</summary><div class="cu">
+    <p>La sesión dura varias horas y luego pide ingresar otra vez; escribe tu DNI y PIN de nuevo. Si dice que no tienes permiso, esa opción es de otro rol (por ejemplo, Administración es solo de jefatura).</p>
+  </div></details>
+
+  <p class="intro" style="margin-top:24px">Elaborado por la Jefatura de Servicios Generales · Hospital de Supe</p>
+</div>
+</div>
 
 <script>
 (function () {
-  // ▼▼▼ PEGA AQUÍ la dirección /exec de tu web app (Implementar → Administrar implementaciones → Aplicación web) ▼▼▼
-  var APP_EXEC = 'https://script.google.com/macros/s/AKfycbxGrhYxtcLeh5DjNIbgCF2VgjboH9m407Wx1DsJpNnxF_bVaeSQN6OSqKLsf7ah6yOj/exec';
-  // ▲▲▲ Debe verse así: https://script.google.com/macros/s/XXXXXXXX/exec  ▲▲▲
+  const $ = id => document.getElementById(id);
+  const nrm = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const ROL = { tecnico: 't', jefatura: 'j', consulta: 'c' };
 
-  var f = document.getElementById('app'), barra = document.getElementById('barra'), aviso = document.getElementById('aviso'), mn = document.getElementById('mn');
-
-  // Seguridad: solo se acepta una dirección /exec de Apps Script (nada de otros sitios).
-  var ok = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(APP_EXEC);
-  if (!ok) {
-    document.body.innerHTML = '<p style="font:16px system-ui;padding:24px">Falta configurar la dirección de la aplicación (APP_EXEC en index.html).</p>';
-    return;
-  }
-
-  // ---------- Íconos (mismos del sistema) ----------
-  var P = {
-    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/>',
-    plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
-    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
-    dash: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
-    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-    chart: '<path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>',
-    report: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>',
-    list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
-    belloff: '<path d="M8.7 3A6 6 0 0 1 18 8c0 2.7.5 4.8 1.2 6.3"/><path d="M17 17H3s3-2 3-9c0-.7.1-1.3.3-1.9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
-    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
-    sliders: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
-    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-    help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>'
-  };
-  function ico(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
-
-  // ---------- Opciones del menú: [ícono, texto, parámetros de la dirección, clave de "pantalla actual", solo jefatura] ----------
-  function OPCIONES(rol) {
-    return [
-      ['home', 'Inicio', '', 'inicio', false, ''],
-      ['plus', 'Nueva OTM', '?vista=registro', 'registro', false, 'Órdenes de trabajo (OTM)'],
-      ['file', 'Ver / imprimir OTM', '?vista=otm', 'otm', false, 'Órdenes de trabajo (OTM)'],
-      ['report', 'Reporte diario', '?vista=reporte', 'reporte', false, 'Reportes diarios'],   // debe coincidir con Login.html
-      ['list', 'Ver / imprimir reporte', '?vista=reportes', 'reportes', false, 'Reportes diarios'],
-      [rol === 'jefatura' ? 'dash' : 'search', rol === 'jefatura' ? 'Dashboard' : 'Consulta y OTM', '?vista=dashboard', 'dashboard', false, 'Reportes y analítica (KPIs)'],
-      ['chart', 'Informe PDF', '?vista=informe', 'informe', 'inf', 'Reportes y analítica (KPIs)'],   // 'inf' = jefatura siempre; el técnico solo si la regla está en Sí (ses.inf, igual que en Login.html)
-      ['clock', 'Bitácora', '?vista=bitacora', 'bitacora', true, 'Reportes y analítica (KPIs)']   // 6.º dato = encabezado del grupo
-    ].filter(function (o) { return o[4] === 'inf' ? (rol === 'jefatura' || (rol === 'tecnico' && !!(ses && ses.inf))) : (!o[4] || rol === 'jefatura'); })
-     .filter(function (o) { return rol !== 'consulta' || o[3] === 'inicio' || o[3] === 'reportes'; });   // áreas usuarias: solo Inicio y ver reportes (igual que Login.html)
-  }
-  function actual() {   // qué pantalla se está viendo (según la dirección)
-    var q = new URLSearchParams(location.search), v = q.get('vista') || '';
-    if (v) return v;
-    return q.get('otm') ? 'otm' : 'inicio';
-  }
-
-  // ---------- Carga del sistema ----------
-  var fuente = null, fuenteO = '', tCerrar = null;   // ventana del sistema (la que mandó el último mensaje) y su origen: sirven para responderle
-  function cargar() {
-    var destino = APP_EXEC + (location.search || '');
-    document.getElementById('directo').href = destino;
-    barra.style.display = ''; barra.style.opacity = '1'; aviso.style.display = 'none';
-    f.src = destino;
-    clearTimeout(cargar.t);
-    cargar.t = setTimeout(function () { if (barra.style.opacity !== '0') aviso.style.display = 'block'; }, 15000);
-  }
-  function listo() { barra.style.opacity = '0'; aviso.style.display = 'none'; setTimeout(function () { barra.style.display = 'none'; }, 350); }
-  f.addEventListener('load', listo);
-
-  // ---------- Sesión para pintar el menú (solo nombre, cargo y rol; sin PIN ni token) ----------
-  var ses = null;
-  try { ses = JSON.parse(sessionStorage.getItem('cm_marco_ses') || 'null'); } catch (e) {}
-  function guardar() { try { if (ses) sessionStorage.setItem('cm_marco_ses', JSON.stringify(ses)); else sessionStorage.removeItem('cm_marco_ses'); } catch (e) {} }
-
-  function pintar() {
-    var pc = window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;
-    document.body.classList.toggle('con-menu', !!(ses && ses.nombre !== undefined && pc));
-    mn.innerHTML = '';
-    if (!ses) return;
-    var h = document.createElement('div'); h.className = 'h';
-    var s1 = document.createElement('small'); s1.textContent = 'CMMS Supe';
-    var b = document.createElement('b'); b.textContent = ses.nombre || 'Bienvenido';
-    var sp = document.createElement('span'); sp.textContent = ses.cargo || (ses.rol === 'jefatura' ? 'JEFATURA' : '');
-    h.appendChild(s1); h.appendChild(b); h.appendChild(sp); mn.appendChild(h);
-    var nav = document.createElement('nav'), cur = actual();
-    var grupo = '';
-    OPCIONES(ses.rol).forEach(function (o) {
-      if (o[5] && o[5] !== grupo) { var gt = document.createElement('div'); gt.className = 'gt'; gt.textContent = o[5]; nav.appendChild(gt); }   // encabezado cuando cambia el grupo
-      grupo = o[5];
-      var a = document.createElement('a'); a.href = location.pathname + o[2]; a.dataset.q = o[2];
-      if (o[3] === cur) a.className = 'on';
-      a.innerHTML = '<i>' + ico(o[0]) + '</i>'; a.appendChild(document.createTextNode(o[1]));
-      nav.appendChild(a);
+  SEG.pedir(['tecnico', 'jefatura', 'consulta'], function (rol) {
+    const r = ROL[rol] || 't';
+    // Oculta lo que no es de este rol (data-r="t j c"). Los encabezados (.gh) usan la misma regla.
+    document.querySelectorAll('#ay [data-r]').forEach(function (e) {
+      if (e.dataset.r.split(' ').indexOf(r) < 0) e.setAttribute('data-nover', '1'); else e.removeAttribute('data-nover');
     });
-    var sep = document.createElement('div'); sep.className = 'gt'; sep.textContent = 'Configuración'; nav.appendChild(sep);
-    var ay = document.createElement('a'); ay.href = location.pathname + '?vista=ayuda'; ay.dataset.q = '?vista=ayuda';   // Ayuda: todos los roles (igual que en Login.html)
-    if (cur === 'ayuda') ay.className = 'on';
-    ay.innerHTML = '<i>' + ico('help') + '</i>'; ay.appendChild(document.createTextNode('Ayuda')); nav.appendChild(ay);
-    if (ses.rol === 'jefatura') {   // Administración: solo jefatura (igual que en Login.html)
-      var ad = document.createElement('a'); ad.href = location.pathname + '?vista=admin'; ad.dataset.q = '?vista=admin';
-      if (cur === 'admin') ad.className = 'on';
-      ad.innerHTML = '<i>' + ico('sliders') + '</i>'; ad.appendChild(document.createTextNode('Administración')); nav.appendChild(ad);
-    }
-    var bc = document.createElement('button'); bc.type = 'button'; bc.id = 'mn-cta';   // "Mi cuenta y pantalla": el diálogo vive dentro de la pantalla del sistema (se le avisa con 'cuenta')
-    bc.innerHTML = '<i>' + ico('user') + '</i>'; bc.appendChild(document.createTextNode('Mi cuenta y pantalla')); nav.appendChild(bc);
-    var bs = document.createElement('button'); bs.type = 'button'; bs.id = 'mn-snd';
-    bs.innerHTML = '<i>' + ico(ses.snd === false ? 'belloff' : 'bell') + '</i>'; bs.appendChild(document.createTextNode('Sonidos: ' + (ses.snd === false ? 'No' : 'Sí')));
-    var bo = document.createElement('button'); bo.type = 'button'; bo.id = 'mn-out';
-    bo.innerHTML = '<i>' + ico('logout') + '</i>'; bo.appendChild(document.createTextNode('Cerrar sesión'));
-    nav.appendChild(bs); nav.appendChild(bo); mn.appendChild(nav);
-    var pie = document.createElement('div'); pie.className = 'pie'; pie.innerHTML = 'Elaborado por la Jefatura de Servicios Generales<br>Hospital de Supe'; mn.appendChild(pie);
+    filtrar(); SEG.listo();
+  }, 'Ingresa tu DNI y PIN para ver la ayuda.');
+
+  // Buscador: muestra solo los temas que contienen la palabra (título o texto) y ABRE los que coinciden.
+  function filtrar() {
+    const q = nrm($('y-q').value); let vistos = 0;
+    const todos = Array.prototype.slice.call(document.querySelectorAll('#ay .gh, #ay details.tm'));
+    // se recorre en orden: cada encabezado se muestra solo si al menos un tema suyo se muestra
+    let enc = null, cuenta = 0;
+    function cerrarEnc() { if (enc) enc.classList.toggle('hide', cuenta === 0); }
+    todos.forEach(function (e) {
+      if (e.classList.contains('gh')) { cerrarEnc(); enc = e; cuenta = 0; return; }
+      const permitido = !e.hasAttribute('data-nover'), coincide = !q || nrm(e.textContent).indexOf(q) > -1, ver = permitido && coincide;
+      e.classList.toggle('hide', !ver);
+      if (ver) { cuenta++; vistos++; }
+      if (q) e.open = ver; else if (e.dataset.abierto !== '1') e.open = false;
+    });
+    cerrarEnc();
+    $('y-vacio').classList.toggle('hide', vistos > 0);
   }
+  $('y-q').addEventListener('input', filtrar);
 
-  // Clic en una opción: solo cambia el contenido de la derecha (el menú no se recarga)
-  mn.addEventListener('click', function (ev) {
-    var a = ev.target.closest('a');
-    if (a) {
-      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) return;   // abrir en pestaña nueva: comportamiento normal
-      ev.preventDefault();
-      history.pushState(null, '', location.pathname + a.dataset.q);
-      pintar(); cargar(); return;
-    }
-    if (ev.target.closest('#mn-cta')) {
-      if (fuente) { try { fuente.postMessage({cmms: 1, t: 'cuenta'}, fuenteO); } catch (e) {} }
-      return;
-    }
-    if (ev.target.closest('#mn-snd')) {
-      var nuevo = !(ses && ses.snd === false);   // si estaba activado → se apaga
-      if (fuente) { try { fuente.postMessage({cmms: 1, t: 'snd', v: !nuevo}, fuenteO); } catch (e) {} }
-      if (ses) { ses.snd = !nuevo; guardar(); pintar(); }
-      return;
-    }
-    if (ev.target.closest('#mn-out')) {
-      if (fuente) { try { fuente.postMessage({cmms: 1, t: 'cerrar'}, fuenteO); } catch (e) {} tCerrar = setTimeout(cerrado, 1500); }   // si no responde, se cierra igual
-      else cerrado();
-    }
+  // Imprimir: abre todos los temas permitidos, imprime y deja todo como estaba.
+  $('y-imp').addEventListener('click', function () {
+    const ab = [];
+    document.querySelectorAll('#ay details.tm').forEach(function (d) { ab.push(d.open); if (!d.classList.contains('hide')) d.open = true; });
+    window.print();
+    document.querySelectorAll('#ay details.tm').forEach(function (d, i) { d.open = ab[i]; });
   });
-  function cerrado() { clearTimeout(tCerrar); ses = null; guardar(); pintar(); history.replaceState(null, '', location.pathname); cargar(); }
-  window.addEventListener('popstate', function () { pintar(); cargar(); });   // botones atrás/adelante
-  window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').addEventListener('change', pintar);
-
-  // ---------- Conversación con el sistema (iframe). Solo se aceptan mensajes de Google (googleusercontent.com) ----------
-  window.addEventListener('message', function (e) {
-    var m = e.data, host = '';
-    try { host = new URL(e.origin).hostname; } catch (x) {}
-    if (!m || m.cmms !== 1 || !/(^|\.)googleusercontent\.com$/.test(host)) return;
-    fuente = e.source; fuenteO = e.origin;
-    if (m.t === 'hola') {
-      var pc = window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;
-      if (pc) { try { e.source.postMessage({cmms: 1, t: 'externo'}, e.origin); } catch (x) {} }   // "yo dibujo el menú"
-    } else if (m.t === 'sesion') {
-      ses = { nombre: String(m.nombre || '').slice(0, 120), cargo: String(m.cargo || '').slice(0, 80), rol: m.rol === 'jefatura' ? 'jefatura' : (m.rol === 'consulta' ? 'consulta' : 'tecnico'), snd: m.snd !== false, inf: m.inf === true };
-      guardar(); pintar();
-    } else if (m.t === 'sinsesion') {
-      ses = null; guardar(); pintar();
-    } else if (m.t === 'cerrado') {
-      cerrado();
-    }
-  });
-
-  pintar(); cargar();
 })();
 </script>
-</body>
-</html>
