@@ -1,740 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>CMMS Supe</title>
+<!-- Ícono de la pestaña: archivos "icono.png" (logo negro, fondo transparente), "icono-claro.png" (logo blanco) e "icono-app.png" (fondo blanco, para el celular) en esta misma carpeta. -->
+<link rel="icon" href="icono.png" media="(prefers-color-scheme: light)">
+<link rel="icon" href="icono-claro.png" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icono-app.png">
 <!--
 =====================================================================================
- LOGIN.html · CMMS Supe · Pantalla compartida de acceso (DNI + PIN)
-=====================================================================================
- QUÉ ES: se incluye en Index, Registro, Dashboard e Informe mediante la función incluir_ (en WebOTM.gs).
-         Trae 3 cosas: (1) estilos globales del sistema (paleta, encabezado .cmtop, pantalla de carga),
-         (2) la pantalla de carga #seg-load, (3) la ventana de acceso #seg-ov y el objeto global SEG.
- SERVIDOR: Seguridad.gs  → segLogin(dni, pin), segCrearPin(dni, pinActual, pinNuevo), segRol(token)
-           WebOTM.gs     → segLogos() (logo que se muestra arriba)
- USO EN LAS PÁGINAS (API de SEG):
-   SEG.pedir(['tecnico','jefatura'], function (rol, token) {...}, 'texto')  → pide acceso y luego llama a la función
-   SEG.error(e, solo)  → úsalo en withFailureHandler: si la sesión venció vuelve a pedir el acceso
-   SEG.token()         → token actual para enviarlo al servidor en cada llamada
-   SEG.listo()         → oculta la pantalla de carga (llamarlo cuando la página ya pintó)
-   SEG.nombre()        → nombre de quien inició sesión (para saludar)
-   SEG.rol()           → 'tecnico', 'jefatura' o 'consulta' (áreas usuarias, solo ve reportes) de la sesión actual
-   SND.play('ok'|'meta'|'foto'|'ingreso'|'pin'|'error') → sonidos (activados por defecto; se apagan en el menú ☰). Ver el bloque SONIDOS.
- MENÚ LATERAL (botón ☰): está al final de este archivo (script "Menú lateral"). Para agregar/quitar opciones edita la
-   lista "opciones". Se agrega solo al encabezado .cmtop o a la barra .bar-l de cada pantalla.
- FLUJO: DNI + PIN → (si es primer ingreso) crear PIN personal → sesión de 6 h en sessionStorage 'otm_tk'.
- PARA CAMBIAR TEXTOS: busca "Elaborado por" (pie) o los id seg-d / seg-m. PARA CAMBIAR COLORES: variables :root.
- NO CAMBIES los id (seg-ov, seg-dni, seg-pin, seg-n1, seg-n2, seg-ok, seg-m, seg-d): el script los usa.
- Las claves/PIN NUNCA se guardan en el navegador; solo el token de sesión y el último DNI (comodidad).
+  CMMS SUPE – PÁGINA MARCO (GitHub Pages)
+  Hospital de Supe · Jefatura de Servicios Generales
+
+  QUÉ HACE
+    1) Muestra la web app de Apps Script dentro de esta página, a pantalla completa, para que
+       no aparezca la franja de Google "Un usuario de Google Apps Script creó esta aplicación".
+    2) En COMPUTADOR dibuja el MENÚ LATERAL aquí, para que no desaparezca al cambiar de pantalla
+       (solo se vuelve a cargar el contenido de la derecha). En celular no dibuja nada: el sistema
+       usa su propio menú deslizable (☰).
+    Esta página NO guarda claves ni datos de OTM: todo (login, OTM, fotos) sigue en Apps Script.
+    Solo recuerda, en esta pestaña, el nombre/cargo/rol para pintar el menú (sessionStorage).
+
+  MANTENIMIENTO (lo único que se toca)
+    · APP_EXEC (más abajo) = dirección /exec de la implementación. NO cambia mientras actualices
+      con: Implementar → Administrar implementaciones → lápiz → Nueva versión.
+    · Opciones del menú: lista OPCIONES (más abajo). Deben coincidir con las de Login.html (función "opciones").
+    · Colores, ancho del menú (290px): bloque <style>.
+    · Conversación con el sistema (postMessage): ver el bloque "Página marco" en el script del menú de Login.html.
 =====================================================================================
 -->
 <style>
-/* Paleta con significado fijo (todo el sistema): verde = bueno, ámbar = regular/atención, rojo = inoperativo/urgente */
-:root{--cm-azul:#0b5394;--cm-ok:#1d6b32;--cm-reg:#b26a00;--cm-mal:#9b2218}
-/* Encabezado único de CMMS Supe (formulario, dashboard) */
-.cmtop{background:#0b5394;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:20;font-family:'Segoe UI',Roboto,Arial,sans-serif}
-.cmtop .mk{display:block;font-size:11px;font-weight:600;letter-spacing:1.2px;opacity:.8;text-transform:uppercase}
-.cmtop .tt{display:block;font-size:17px;font-weight:700;letter-spacing:.2px}
-.cmtop nav{display:flex;gap:6px;flex-wrap:wrap}
-.cmtop nav a{color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:6px;padding:8px 14px;min-height:38px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;text-decoration:none}
-.cmtop nav a:hover{background:rgba(255,255,255,.15)}
-.cmtop nav a.on{background:#fff;color:#0b5394;border-color:#fff}
-.cmtop nav a:focus-visible{outline:3px solid #f6b26b;outline-offset:1px}
-/* Pantalla de carga */
-#seg-load{position:fixed;inset:0;background:#f3f6f9;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#5d6b7a}
-#seg-load.off{display:none}
-#seg-load .lw{display:flex;gap:18px;align-items:center;justify-content:center;min-height:0}
-#seg-load .lw img{max-height:64px;max-width:40vw;object-fit:contain}
-#seg-load b{font-size:22px;color:#0b5394;letter-spacing:.3px}
-#seg-load .sp{width:30px;height:30px;border:3px solid #cfe2f3;border-top-color:#0b5394;border-radius:50%;animation:segg 0.9s linear infinite}
-@keyframes segg{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#seg-load .sp{animation:none}}
-@media print{#seg-load{display:none!important}}
-#seg-ov{display:none;position:fixed;inset:0;background:#f3f6f9;z-index:1000;align-items:flex-start;justify-content:center;padding:60px 16px;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#1c2733}
-#seg-ov.on{display:flex}
-#seg-ov .bx{background:#fff;border:1px solid #d5dde6;border-radius:10px;padding:20px;max-width:380px;width:100%;box-shadow:0 4px 18px rgba(0,0,0,.08);box-sizing:border-box}
-#seg-ov h2{margin:0 0 4px;font-size:18px;color:#0b5394}
-#seg-ov p{margin:0 0 12px;font-size:13px;color:#5d6b7a}
-#seg-ov input{width:100%;min-height:46px;border:1px solid #c3cfdb;border-radius:6px;padding:8px 10px;font:inherit;font-size:18px;letter-spacing:3px;box-sizing:border-box}
-#seg-ov input::placeholder{letter-spacing:0;font-size:14px;color:#8794a3}
-#seg-ov label{display:block;margin:10px 0 4px;font-size:12px;color:#5d6b7a}
-#seg-ov input:focus-visible,#seg-ov button:focus-visible{outline:3px solid #f6b26b;outline-offset:1px}
-#seg-ov button{margin-top:12px;width:100%;min-height:46px;border:0;border-radius:8px;background:#0b5394;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-#seg-ov button[disabled]{opacity:.6;cursor:wait}
-#seg-ov button.sec{background:#fff;color:#0b5394;border:1px solid #0b5394;font-weight:600}
-#seg-ov .lg{display:none;align-items:center;justify-content:center;gap:18px;margin:0 0 10px}
-#seg-ov .lg img{max-height:56px;max-width:46%;object-fit:contain}
-#seg-ov .ent{text-align:center;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #e3e9ef}
-#seg-ov .ent b{display:block;font-size:22px;color:#0b5394;letter-spacing:.3px;margin-bottom:2px}
-#seg-ov .ent span{font-size:12.5px;color:#5d6b7a}
-#seg-ov .pw{position:relative}
-#seg-ov .pw input{padding-right:52px}
-/* PIN oculto SIN usar type=password: así el celular no ofrece "guardar/usar contraseñas" (aparecía "Ningún nombre de usuario").
-   Si el navegador no soporta -webkit-text-security, el script vuelve a type=password (ver "pinOculto"). */
-#seg-ov input.pin{-webkit-text-security:disc}
-#seg-ov input.pin.ver{-webkit-text-security:none}
-#seg-ov .ojo{position:absolute;right:3px;top:3px;margin:0;width:44px;min-height:40px;height:40px;border:0;border-radius:6px;background:transparent;color:#5d6b7a;font-size:18px;cursor:pointer}
-#seg-ov .aut{margin-top:12px;text-align:center;font-size:11.5px;line-height:1.5;color:#7a8794}
-#seg-ov .m{min-height:18px;margin-top:8px;font-size:13px;color:#9b2218}
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+  iframe#app { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  /* Barra fina de carga (mientras Apps Script responde). */
+  #barra { position: fixed; left: 0; right: 0; top: 0; height: 3px; overflow: hidden; z-index: 5; transition: opacity .3s; }
+  #barra i { display: block; height: 100%; width: 40%; background: #1a5c9a; border-radius: 3px; animation: ir 1.1s ease-in-out infinite; }
+  @keyframes ir { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+  #aviso { display: none; position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 14px; line-height: 1.4; color: #444; z-index: 6; }
+  #aviso a { color: #1a5c9a; font-weight: 600; }
 
-/* ---- Menú lateral (se abre con el botón ☰; está oculto para no estorbar al registrar) ---- */
-.mn-b{flex:none;width:42px;height:40px;border:1px solid rgba(255,255,255,.6);border-radius:6px;background:transparent;color:#fff;font:700 20px/1 Arial,sans-serif;cursor:pointer}
-.mn-b:hover{background:rgba(255,255,255,.15)}
-.mn-b.l{border-color:#1f3a5f;color:#1f3a5f;background:#fff;margin-right:2px}
-.mn-b:focus-visible{outline:3px solid #f6b26b;outline-offset:1px}
-#mn-ov{position:fixed;inset:0;background:rgba(15,27,40,.45);z-index:900;display:none}
-#mn-ov.on{display:block}
-#mn{position:fixed;top:0;bottom:0;left:0;width:min(290px,84vw);background:#fff;z-index:901;transform:translateX(-102%);transition:transform .22s ease;display:flex;flex-direction:column;box-shadow:4px 0 22px rgba(15,27,40,.25);font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#1c2733}
-#mn.on{transform:none}
-#mn .h{padding:18px 16px 14px;background:#0b5394;color:#fff}
-#mn .h small{display:block;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;opacity:.8}
-#mn .h b{display:block;margin-top:6px;font-size:15px;line-height:1.3}
-#mn .h span{display:block;margin-top:2px;font-size:12.5px;opacity:.85}
-#mn nav{flex:1;overflow:auto;padding:8px 0;display:flex;flex-direction:column}   /* columna: cada fila mide lo suyo (antes se estiraban) */
-#mn nav a,#mn nav button{box-sizing:border-box;flex:none;display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 18px;border:0;background:#fff;text-align:left;font:inherit;font-size:15px;color:#1c2733;text-decoration:none;cursor:pointer}
-#mn nav a:hover,#mn nav button:hover{background:#eef5fc}
-#mn nav i{display:inline-flex;justify-content:center;width:22px;font-style:normal;color:#5b7088}
-#mn nav a:hover i,#mn nav button:hover i{color:#0b5394}
-/* Íconos SVG de línea (ICO.s): tamaño y grosor aquí */
-.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-4px}
-.mn-b .ic{width:22px;height:22px;stroke-width:2.2;vertical-align:middle}
-#mn .gt{margin:8px 16px 0;padding:14px 2px 4px;border-top:1px solid #e3e9ef;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#7a8794}   /* encabezado de grupo del menú */
-#mn .sep{height:1px;margin:6px 16px;background:#e3e9ef}
-#mn .pie{padding:10px 16px 14px;font-size:11.5px;line-height:1.5;color:#7a8794;border-top:1px solid #e3e9ef}
-/* MENÚ FIJO EN COMPUTADOR: solo pantalla ancha + mouse (celular y tablet siguen con el menú deslizable).
-   El script agrega la clase mn-fijo al <body>. Para cambiar el ancho: 290px aquí y en #mn. Para el límite de "pantalla ancha": 1024px. */
-@media (min-width:1024px) and (hover:hover) and (pointer:fine){
-  body.mn-fijo{margin-left:290px!important}   /* empuja la página para que no quede debajo del menú */
-  body.mn-fijo #mn{transform:none;transition:none;box-shadow:none;border-right:1px solid #d5dde6;z-index:30}
-  body.mn-fijo #mn-ov{display:none!important}
-  body.mn-fijo .mn-b{display:none}
-  body.mn-fijo #seg-load{left:290px}   /* la pantalla de carga solo tapa el contenido: el menú se queda visible al recargar */
-}
-/* MENÚ EXTERNO: si la página marco (GitHub) dibuja el menú, aquí se oculta el propio. Ver bloque "Página marco" en el script del menú. */
-body.mn-ext .mn-b,body.mn-ext #mn,body.mn-ext #mn-ov{display:none!important}
-body.mn-ext{margin-left:0!important}
-@media print{.mn-b,#mn,#mn-ov{display:none!important}body.mn-fijo{margin-left:0!important}}
-@media (prefers-reduced-motion:reduce){#mn{transition:none}}
-/* ---- PANTALLA (tamaño de letra y modo noche): las pone PANT (script de abajo). Se quitan al imprimir. ---- */
-html.cm-noche{filter:invert(1) hue-rotate(180deg);background:#fff}
-html.cm-noche img,html.cm-noche canvas,html.cm-noche video{filter:invert(1) hue-rotate(180deg)}   /* fotos y logos se ven normales */
-@media print{html{zoom:1!important;filter:none!important}html.cm-noche img,html.cm-noche canvas,html.cm-noche video{filter:none!important}}
-/* ---- Diálogo "Mi cuenta y pantalla" ---- */
-#cu-ov{position:fixed;inset:0;z-index:2000;background:rgba(15,27,40,.5);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:16px 10px;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#1c2733}
-#cu-ov.on{display:flex}
-#cu{background:#fff;border-radius:14px;width:100%;max-width:460px;padding:16px 16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3);font-size:15px}
-#cu *{box-sizing:border-box}
-#cu h2{margin:0 0 4px;font-size:19px;color:#0b5394}
-#cu h3{margin:18px 0 6px;font-size:12.5px;letter-spacing:.6px;text-transform:uppercase;color:#0b5394;border-top:1px solid #e3e9ef;padding-top:14px}
-#cu .dt{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}#cu .dt span{color:#5d6b7a}
-#cu label{display:block;margin:10px 0 4px;font-size:12.5px;color:#5d6b7a}
-#cu input{width:100%;min-height:48px;border:1px solid #c3cfdb;border-radius:8px;padding:8px 12px;font-size:16px;color:#1c2733;background:#fff;-webkit-text-security:disc}
-#cu .sg{display:flex;gap:6px;flex-wrap:wrap}
-#cu .sg button{flex:1;min-width:84px;min-height:48px;border:1px solid #c3cfdb;background:#fff;border-radius:8px;font:inherit;font-weight:600;color:#1c2733;cursor:pointer}
-#cu .sg button.on{background:#0b5394;border-color:#0b5394;color:#fff}
-#cu .bt{min-height:48px;padding:8px 18px;border-radius:10px;border:1px solid #0b5394;background:#0b5394;color:#fff;font:inherit;font-weight:600;cursor:pointer;margin-top:12px}
-#cu .bt.s{background:#fff;color:#0b5394}
-#cu .bt[disabled]{opacity:.55}
-#cu .ms{margin:8px 0 0;font-size:13.5px;white-space:pre-line}#cu .ms.bad{color:#9b2218}#cu .ms.ok{color:#1d6b32;font-weight:600}
-#cu .nt{margin:6px 0 0;font-size:12.5px;color:#5d6b7a;line-height:1.4}
-#cu button:focus-visible,#cu input:focus-visible{outline:3px solid #f6b26b;outline-offset:1px}
+  /* ---- Menú lateral (solo computador: pantalla ancha + mouse) ---- */
+  #mn { display: none; position: fixed; top: 0; bottom: 0; left: 0; width: 290px; box-sizing: border-box; background: #fff; border-right: 1px solid #d5dde6; z-index: 10; flex-direction: column; color: #1c2733; }
+  #mn .h { padding: 18px 16px 14px; background: #0b5394; color: #fff; }
+  #mn .h small { display: block; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; opacity: .8; }
+  #mn .h b { display: block; margin-top: 6px; font-size: 15px; line-height: 1.3; }
+  #mn .h span { display: block; margin-top: 2px; font-size: 12.5px; opacity: .85; }
+  #mn nav { flex: 1; overflow: auto; padding: 8px 0; display: flex; flex-direction: column; }
+  #mn nav a, #mn nav button { box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 18px; border: 0; background: #fff; text-align: left; font: inherit; font-size: 15px; color: #1c2733; text-decoration: none; cursor: pointer; }
+  #mn nav a:hover, #mn nav button:hover { background: #eef5fc; }
+  #mn nav a.on { background: #eef5fc; color: #0b5394; font-weight: 600; box-shadow: inset 3px 0 0 #0b5394; }
+  #mn nav i { display: inline-flex; justify-content: center; width: 22px; color: #5b7088; }
+  #mn nav a:hover i, #mn nav button:hover i, #mn nav a.on i { color: #0b5394; }
+  #mn .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  #mn .gt { margin: 8px 16px 0; padding: 14px 2px 4px; border-top: 1px solid #e3e9ef; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #7a8794; }   /* encabezado de grupo */
+  #mn .sep { height: 1px; margin: 6px 16px; background: #e3e9ef; }
+  #mn .pie { padding: 10px 16px 14px; font-size: 11.5px; line-height: 1.5; color: #7a8794; border-top: 1px solid #e3e9ef; }
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+    body.con-menu #mn { display: flex; }
+    body.con-menu iframe#app { left: 290px; width: calc(100% - 290px); }
+    body.con-menu #barra { left: 290px; }
+  }
 </style>
-<div id="seg-load"><b>CMMS Supe</b><div class="sp" aria-hidden="true"></div><span>Cargando…</span></div>
-<div id="seg-ov">
-  <div class="bx">
-    <div class="lg" id="seg-lg"></div>
-    <div class="ent"><b>CMMS Supe</b><span>Sistema computarizado de gestión del mantenimiento<br>Hospital de Supe</span></div>
-    <h2>Acceso</h2>
-    <p id="seg-d">Ingresa tu DNI y tu PIN para continuar.</p>
-    <!-- Paso normal: DNI + PIN -->
-    <div id="seg-f1">
-      <label for="seg-dni">DNI</label>
-      <input id="seg-dni" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 dígitos">
-      <label for="seg-pin">PIN</label>
-      <div class="pw"><input id="seg-pin" class="pin" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tu PIN"><button class="ojo" id="seg-ojo" type="button" aria-label="Mostrar u ocultar PIN"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-    </div>
-    <!-- Solo en el primer ingreso: crear el PIN personal -->
-    <div id="seg-f2" style="display:none">
-      <label for="seg-n1">Nuevo PIN (4 a 8 números)</label>
-      <input id="seg-n1" class="pin" type="text" inputmode="numeric" maxlength="8" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <label for="seg-n2">Repite el nuevo PIN</label>
-      <input id="seg-n2" class="pin" type="text" inputmode="numeric" maxlength="8" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-    </div>
-    <div class="m" id="seg-m"></div>
-    <button id="seg-ok" type="button">Entrar</button>
-    <button id="seg-no" class="sec" type="button" style="display:none">Ahora no, continuar</button>
-    <div class="aut">Acceso solo para personal autorizado<br>Elaborado por la Jefatura de Servicios Generales</div>
-  </div>
-</div>
+</head>
+<body>
+<aside id="mn" aria-label="Menú"></aside>
+<div id="barra"><i></i></div>
+<iframe id="app" title="CMMS Supe" allow="camera; clipboard-write; fullscreen" referrerpolicy="no-referrer"></iframe>
+<div id="aviso">Está tardando más de lo normal. <a id="directo" href="#">Abrir directamente</a></div>
+
 <script>
-// ===== PANTALLA: tamaño de letra y modo noche (por equipo; se guarda en localStorage) =====
-// cm_letra: 'n' normal · 'g' grande (+15 %) · 'xg' muy grande (+30 %).   cm_tema: 'c' clara · 'n' noche · 'a' automática (sigue al teléfono/PC).
-// Se aplica apenas carga cualquier pantalla (este bloque va al inicio). Para cambiar los porcentajes: edita ZOOM.
-// El modo noche invierte los colores de la página (las fotos se ven normales). Es una ayuda de lectura; al IMPRIMIR siempre sale normal.
-window.PANT = (function () {
-  'use strict';
-  const ZOOM = { n: 1, g: 1.15, xg: 1.3 };
-  function leer(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
-  function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function noche() {
-    const t = leer('cm_tema', 'c');
-    if (t === 'a') return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    return t === 'n';
+(function () {
+  // ▼▼▼ PEGA AQUÍ la dirección /exec de tu web app (Implementar → Administrar implementaciones → Aplicación web) ▼▼▼
+  var APP_EXEC = 'https://script.google.com/macros/s/AKfycbxGrhYxtcLeh5DjNIbgCF2VgjboH9m407Wx1DsJpNnxF_bVaeSQN6OSqKLsf7ah6yOj/exec';
+  // ▲▲▲ Debe verse así: https://script.google.com/macros/s/XXXXXXXX/exec  ▲▲▲
+
+  var f = document.getElementById('app'), barra = document.getElementById('barra'), aviso = document.getElementById('aviso'), mn = document.getElementById('mn');
+
+  // Seguridad: solo se acepta una dirección /exec de Apps Script (nada de otros sitios).
+  var ok = /^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(APP_EXEC);
+  if (!ok) {
+    document.body.innerHTML = '<p style="font:16px system-ui;padding:24px">Falta configurar la dirección de la aplicación (APP_EXEC en index.html).</p>';
+    return;
   }
-  function aplicar() {
-    const h = document.documentElement, z = ZOOM[leer('cm_letra', 'n')] || 1;
-    h.style.zoom = z === 1 ? '' : String(z);
-    h.classList.toggle('cm-noche', noche());
-  }
-  aplicar();
-  return { letra: function () { return leer('cm_letra', 'n'); }, tema: function () { return leer('cm_tema', 'c'); },
-           ponerLetra: function (v) { guardar('cm_letra', ZOOM[v] ? v : 'n'); aplicar(); },
-           ponerTema: function (v) { guardar('cm_tema', v === 'n' || v === 'a' ? v : 'c'); aplicar(); } };
-})();
-</script>
-<script>
-// ===== FOTO: preparar las fotos (reducir + sello visible + datos de origen). La usan Registro (OTM nueva), Index (OTM existente) y ReporteDiario =====
-//  FOTO.preparar(archivo, ref, cb) → cb(dataUrl|null, {ant, eq, antigua, edadTxt})
-//     · reduce la foto (máx. 1280 px) y le ESTAMPA abajo: referencia · fecha y hora DEL SERVIDOR · nombre de quien la sube.
-//       Si no hay conexión, usa la hora del equipo y lo dice en el sello (eq=true).
-//     · ant = minutos que tenía el archivo al elegirlo (File.lastModified). Una foto recién tomada con la cámara tiene ~0.
-//       Si pasa de maxMin (FOT_ANTIGUA_MIN en Fotos.gs) → antigua=true: la pantalla avisa y el servidor la marca "NO tomada en el momento".
-//  FOTO.guardarBorr(item, cb) / FOTO.quitarBorr(id) / FOTO.traerBorr(lista, cb: item|null) → fotos del BORRADOR (archivos en Drive; ver Fotos.gs).
-//  FOTO.marcarCamara(tipo) / camaraReciente(tipo) / limpiarCamara(tipo) → si al abrir la cámara el celular recarga la página, al volver se recupera el borrador solo.
-//  Al agregar otra pantalla con fotos: usa FOTO.preparar en lugar de reducir la imagen por tu cuenta, y el input con capture="environment" (abre la cámara directo).
-window.FOTO = (function () {
-  'use strict';
-  const MAXPX = 1280;
-  function dos(n) { return (n < 10 ? '0' : '') + n; }
-  function horaEquipo() { const d = new Date(); return dos(d.getDate()) + '/' + dos(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + dos(d.getHours()) + ':' + dos(d.getMinutes()); }
-  function edadTxt(min) {
-    if (min == null) return '';
-    if (min < 60) return 'hace ' + min + ' min';
-    if (min < 1440) return 'hace ' + Math.round(min / 60) + ' h';
-    return 'hace ' + Math.round(min / 1440) + ' días';
-  }
-  function estampar(cv, l1, l2) {
-    const w = cv.width, h = cv.height, fs = Math.max(11, Math.round(w / 40)), pad = Math.round(fs * 0.55), bh = Math.round(fs * 2.75 + pad), x = cv.getContext('2d');
-    x.fillStyle = 'rgba(0,0,0,.62)'; x.fillRect(0, h - bh, w, bh);
-    x.fillStyle = '#fff'; x.textBaseline = 'top';
-    x.font = '700 ' + fs + 'px Arial, sans-serif'; x.fillText(l1, pad, h - bh + Math.round(pad * 0.8), w - 2 * pad);
-    x.font = '400 ' + fs + 'px Arial, sans-serif'; x.fillText(l2, pad, h - bh + Math.round(pad * 0.8 + fs * 1.3), w - 2 * pad);
-  }
-  function preparar(file, ref, cb, gal) {   // gal=true: la foto se eligió de la galería (se anota; no se avisa como "antigua")
-    const ant = file && file.lastModified ? Math.max(0, Math.round((Date.now() - file.lastModified) / 60000)) : null;
-    let img = null, sello = null, hecho = false, fallo = false;
-    function listo() {
-      if (hecho || !sello || (!img && !fallo)) return; hecho = true;
-      if (fallo) { cb(null, {}); return; }
-      let M = MAXPX, q = 0.72, out = '';
-      for (let t = 0; t < 3; t++) {
-        const k = Math.min(1, M / Math.max(img.width, img.height)), cv = document.createElement('canvas');
-        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-        estampar(cv, String(ref || '') + ' · ' + sello.texto, (sello.nombre || '') + (sello.eq ? ' · HORA DEL EQUIPO' : ''));
-        out = cv.toDataURL('image/jpeg', q);
-        if (out.length < 2.4e6) break; M = Math.round(M * 0.75); q -= 0.1;
-      }
-      cb(out, { ant: ant, eq: !!sello.eq, gal: !!gal, antigua: !gal && ant != null && ant > sello.maxMin, edadTxt: edadTxt(ant) });
-    }
-    const u = URL.createObjectURL(file), im = new Image();
-    im.onload = function () { URL.revokeObjectURL(u); img = im; listo(); };
-    im.onerror = function () { URL.revokeObjectURL(u); fallo = true; listo(); };
-    im.src = u;
-    google.script.run.withSuccessHandler(function (r) { sello = { texto: r.texto, nombre: r.nombre, maxMin: r.maxMin || 10, eq: false }; listo(); })
-      .withFailureHandler(function () { sello = { texto: horaEquipo(), nombre: (window.SEG && SEG.nombre && SEG.nombre()) || '', maxMin: 10, eq: true }; listo(); })
-      .fotSello(SEG.token());
-  }
-  // ---- fotos del borrador ----
-  function guardarBorr(item, cb) {   // item = {data, did?, subiendo?} → pone item.did
-    item.subiendo = true;
-    google.script.run.withSuccessHandler(function (r) { item.did = r.id; item.subiendo = false; if (cb) cb(true); })
-      .withFailureHandler(function () { item.subiendo = false; if (cb) cb(false); }).borrFotoGuardar({data: item.data}, SEG.token());
-  }
-  function quitarBorr(id) { if (id) google.script.run.withFailureHandler(function () {}).borrFotoBorrar(id, SEG.token()); }
-  function traerBorr(lista, cb) {   // lista = [{id, etq, ant, eq}] → cb(item) por cada foto que se pudo traer
-    (lista || []).forEach(function (f) {   // cb se llama SIEMPRE (con null si esa foto ya no está): así la pantalla sabe cuándo terminó de cargar
-      google.script.run.withSuccessHandler(function (d) { cb(d ? {data: d, did: f.id, etq: f.etq || '', ant: f.ant, eq: !!f.eq, gal: !!f.gal} : null); })
-        .withFailureHandler(function () { cb(null); }).borrFotoObtener(f.id, SEG.token());
-    });
-  }
-  // ---- revisión por jefatura: origen de cada foto y marca "sospechosa" (servidor: fotInfos / fotMarcar en Fotos.gs) ----
-  //  FOTO.infos(ids, cb(mapa)) · FOTO.origen(info) → {t: texto, al: [alertas], sosp, antigua} · FOTO.marcar(id, valor, cb(info|null))
-  function fmtSrv(s) { const m = String(s || '').match(/^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] : String(s || ''); }
-  function origen(i) {
-    if (!i) return {t: 'Sin datos de origen.', al: [], sosp: false, antigua: false};
-    if (i.legacy) return {t: 'Foto anterior al control de origen: no tiene datos.', al: [], sosp: false, antigua: false};
-    const al = [];
-    if (i.gal) al.push('se subió desde la GALERÍA (no se tomó con la cámara en ese momento)');
-    if (i.antigua && !i.gal) al.push('NO fue tomada en el momento (el archivo tenía ' + edadTxt(i.ant).replace('hace ', '') + ')');
-    if (i.heq) al.push('el sello usó la hora del equipo (sin conexión)');
-    if (i.sosp) al.push('MARCADA COMO SOSPECHOSA por ' + i.sosp);
-    return {t: 'Subida por ' + (i.por || '—') + ' · ' + fmtSrv(i.srv) + ' (hora del servidor)' + (i.ref ? ' · ' + i.ref : ''), al: al, sosp: !!i.sosp, antigua: !!i.antigua && !i.gal, gal: !!i.gal};
-  }
-  function infos(ids, cb) {
-    google.script.run.withSuccessHandler(function (m) { cb(m || {}); }).withFailureHandler(function () { cb({}); }).fotInfos(ids, SEG.token());
-  }
-  function marcar(id, valor, cb) {
-    google.script.run.withSuccessHandler(function (i) { cb(i); }).withFailureHandler(function () { cb(null); }).fotMarcar(id, !!valor, SEG.token());
-  }
-  // ---- cámara: al abrirla, algunos celulares recargan la página ----
-  function clave(t) { return 'cm_cam_' + t; }
-  function marcarCamara(t) { try { localStorage.setItem(clave(t), String(Date.now())); } catch (e) {} }
-  function limpiarCamara(t) { try { localStorage.removeItem(clave(t)); } catch (e) {} }
-  function camaraReciente(t) { try { const v = Number(localStorage.getItem(clave(t))); return v > 0 && Date.now() - v < 15 * 60000; } catch (e) { return false; } }
-  return { infos: infos, origen: origen, marcar: marcar, preparar: preparar, guardarBorr: guardarBorr, quitarBorr: quitarBorr, traerBorr: traerBorr, marcarCamara: marcarCamara, limpiarCamara: limpiarCamara, camaraReciente: camaraReciente };
-})();
-</script>
-<script>
-// ===== ÍCONOS (SVG de línea fina, un solo color; heredan el color del texto) ==========================
-// Reemplazan a los emojis (que cada teléfono dibuja distinto). Uso:  ICO.s('home')  → devuelve el <svg>.
-// MANTENIMIENTO: para un ícono nuevo, agrega una línea en P (trazos en cuadrícula 24x24; recomendado: https://lucide.dev).
-// El tamaño y grosor se cambian en la clase .ic (CSS, arriba).
-window.ICO = (function () {
-  const P = {
+
+  // ---------- Íconos (mismos del sistema) ----------
+  var P = {
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/>',
     plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
     file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
     dash: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
-    box: '<path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',   // Equipos y activos
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     chart: '<path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     report: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>',
+    box: '<path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',   // Equipos y activos
     list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
-    printer: '<path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     belloff: '<path d="M8.7 3A6 6 0 0 1 18 8c0 2.7.5 4.8 1.2 6.3"/><path d="M17 17H3s3-2 3-9c0-.7.1-1.3.3-1.9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
-    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-    camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
-    warn: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',   // Ayuda
-    err: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
-    ok: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
-    sliders: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',   // Administración
-    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',   // Mi cuenta
+    sliders: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',   // Ayuda
-    cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',   // Rol de turnos
-    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>'   // Cumpleaños y vacaciones
+    cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>'
   };
-  function s(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
-  return { s: s };
-})();
+  function ico(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
 
-// ===== SONIDOS (vienen ACTIVADOS; cada persona puede apagarlos) =====================================================
-// Los tonos NO son archivos: el navegador los genera con Web Audio (no pesan, no se descargan, no hay red).
-// Uso en cualquier pantalla:  if (window.SND) SND.play('ok');
-//   'ok' OTM guardada · 'meta' meta del mes · 'foto' foto subida · 'ingreso' acceso correcto · 'pin' PIN incorrecto · 'error' no se pudo guardar
-// Cada persona puede apagarlo/encenderlo en el menú ☰ → "Sonidos". Se recuerda en ese equipo (localStorage 'cm_snd': '0' = apagado).
-// MANTENIMIENTO: para cambiar un tono, edita su línea en TONOS: nota(frecuenciaHz, retraso_s, duracion_s, onda, volumen 0-1).
-window.SND = (function () {
-  'use strict';
-  const CLAVE = 'cm_snd';
-  let ac = null;
-  // Por defecto ACTIVADO: solo se apaga si la persona lo desactiva en el menú (guarda '0'). Para volver a APAGADO por defecto: cambia !== '0' por === '1' y el catch a false.
-  function activo() { try { return localStorage.getItem(CLAVE) !== '0'; } catch (e) { return true; } }
-  function poner(v) { try { localStorage.setItem(CLAVE, v ? '1' : '0'); } catch (e) {} }
-  function ctx() {
-    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); }
-    if (ac.state === 'suspended') ac.resume();
-    return ac;
-  }
-  function nota(f, t0, dur, tipo, vol) {
-    const c = ctx(); if (!c) return;
-    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
-    o.type = tipo || 'sine'; o.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
-  }
-  const TONOS = {
-    ok:      function () { nota(523, 0, 0.22, 'triangle', 0.16); nota(784, 0.13, 0.32, 'triangle', 0.16); },        // marimba: 2 golpes
-    meta:    function () { nota(523, 0, 0.16, 'triangle', 0.12); nota(659, 0.13, 0.16, 'triangle', 0.12); nota(784, 0.26, 0.16, 'triangle', 0.12); nota(1047, 0.39, 0.5, 'triangle', 0.13); },
-    foto:    function () { nota(1175, 0, 0.09, 'sine', 0.09); },                                                    // toque corto
-    ingreso: function () { nota(523, 0, 0.3, 'sine', 0.12); },                                                      // una nota cálida
-    pin:     function () { nota(330, 0, 0.13, 'triangle', 0.1); nota(247, 0.13, 0.2, 'triangle', 0.1); },          // dos notas graves que bajan
-    error:   function () { nota(196, 0, 0.35, 'triangle', 0.11); }                                                  // una nota grave
-  };
-  function play(k) { if (!activo() || !TONOS[k]) return; try { TONOS[k](); } catch (e) {} }
-  // Los navegadores solo dejan sonar después de un toque del usuario: se "prepara" el audio en el primer toque.
-  document.addEventListener('pointerdown', function () { if (activo()) { try { ctx(); } catch (e) {} } }, { passive: true });
-  return { play: play, activo: activo, poner: poner, probar: function () { try { TONOS.ok(); } catch (e) {} } };
-})();
-
-window.SEG = (function () {
-  let tk = '', roles = [], cb = null, aviso = '', nom = '';
-  let paso = 'login';   // 'login' = DNI + PIN · 'sugerir' = recomienda crear clave personal · 'crear' = formulario de nueva clave
-  let pendiente = null;   // respuesta del login mientras se muestra la recomendación
-  let dniV = '', pinV = '';   // solo en memoria mientras dura el primer ingreso (nunca se guardan)
-  try { tk = sessionStorage.getItem('otm_tk') || ''; nom = sessionStorage.getItem('otm_nom') || ''; } catch (e) {}
-  const $ = id => document.getElementById(id);
-  function guardar(t) {
-    tk = t;
-    try { if (t) sessionStorage.setItem('otm_tk', t); else sessionStorage.removeItem('otm_tk'); } catch (e) {}
-  }
-  function ponerLogos(a) {
-    [['seg-lg', 'flex']].forEach(function (p) {
-      const c = $(p[0]); if (!c) return; c.innerHTML = '';
-      a.forEach(function (u) { const i = document.createElement('img'); i.alt = 'Logo'; i.src = u; c.appendChild(i); });
-      c.style.display = p[1];
-    });
-  }
-  // Pantalla de carga: se oculta cuando la página avisa que está lista (SEG.listo), al pedir el PIN, ante un error o a los 15 s
-  function listo() { const e = $('seg-load'); if (e) e.classList.add('off'); }
-  setTimeout(listo, 15000);
-  let logosPedidos = false;
-  (function () {
-    let c = null; try { c = JSON.parse(sessionStorage.getItem('cm_logos2') || 'null'); } catch (e) {}
-    if (c && c.length) { ponerLogos(c); logosPedidos = true; }
-    else { logos(); }
-  })();
-  function logos() {
-    if (logosPedidos) return; logosPedidos = true;
-    google.script.run.withSuccessHandler(function (a) {
-      if (!a || !a.length) return;
-      try { sessionStorage.setItem('cm_logos2', JSON.stringify(a)); } catch (e) {}
-      ponerLogos(a);
-    }).withFailureHandler(function () {}).segLogos();
-  }
-  // Muestra la ventana de acceso en el paso normal (DNI + PIN)
-  // ¿El navegador puede ocultar el texto sin type=password? (Chrome, Edge, Safari, Android: sí). Si no, se usa type=password.
-  const TS = !!(window.CSS && CSS.supports && CSS.supports('-webkit-text-security', 'disc'));
-  if (!TS) ['seg-pin', 'seg-n1', 'seg-n2'].forEach(function (id) { $(id).type = 'password'; });
-  function pinOculto() { const p = $('seg-pin'); if (TS) p.classList.remove('ver'); else p.type = 'password'; }
-  function mostrar(texto) {
-    listo(); logos();
-    paso = 'login'; dniV = ''; pinV = ''; pendiente = null; $('seg-no').style.display = 'none';
-    $('seg-f1').style.display = ''; $('seg-f2').style.display = 'none'; $('seg-ok').textContent = 'Entrar';
-    $('seg-d').textContent = texto || 'Ingresa tu DNI y tu PIN para continuar.';
-    $('seg-m').textContent = '';
-    $('seg-pin').value = ''; pinOculto();
-    try { $('seg-dni').value = localStorage.getItem('otm_dni') || ''; } catch (e) {}   // recuerda el último DNI (comodidad)
-    $('seg-ov').classList.add('on');
-    try { window.dispatchEvent(new Event('cm-sinsesion')); } catch (e) {}   // avisa al menú (página marco) que no hay sesión
-    setTimeout(function () { ($('seg-dni').value ? $('seg-pin') : $('seg-dni')).focus(); }, 50);
-  }
-  // Pasa al paso de crear el PIN personal (primer ingreso o PIN reiniciado por jefatura)
-  function pasoCrear(r) {
-    paso = 'crear';
-    $('seg-f1').style.display = 'none'; $('seg-f2').style.display = '';
-    $('seg-d').textContent = (r.nombre ? 'Hola, ' + r.nombre + '. ' : '') + 'Crea tu clave personal (solo tú la sabrás).';
-    $('seg-no').style.display = pendiente ? '' : 'none';   // si es solo una recomendación, se puede omitir
-    $('seg-n1').value = ''; $('seg-n2').value = ''; $('seg-m').textContent = '';
-    $('seg-ok').textContent = 'Guardar y entrar';
-    setTimeout(function () { $('seg-n1').focus(); }, 50);
-  }
-  // Recomendación (no obligatoria) de crear una clave personal. Se muestra como máximo una vez al día.
-  function hoy() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  function pasoSugerir(r) {
-    paso = 'sugerir'; pendiente = r;
-    try { localStorage.setItem('otm_sug', hoy()); } catch (e) {}
-    $('seg-f1').style.display = 'none'; $('seg-f2').style.display = 'none';
-    $('seg-d').textContent = 'Recomendación: crea tu clave de acceso personal. Hoy tu clave es tu DNI, que otras personas pueden conocer. Con una clave propia solo tú podrás registrar OTM a tu nombre.';
-    $('seg-m').textContent = ''; $('seg-ok').textContent = 'Crear mi clave ahora'; $('seg-no').style.display = '';
-  }
-  // Sesión iniciada: guarda token y nombre, cierra la ventana y avisa a la página
-  function exito(r) {
-    try { sessionStorage.setItem('otm_rol', r.rol || ''); } catch (e) {}
-    let ya = ''; try { ya = localStorage.getItem('otm_sug') || ''; } catch (e) {}
-    if (r.sugerir && paso !== 'sugerir' && paso !== 'crear' && ya !== hoy()) { pasoSugerir(r); return; }
-    guardar(r.token); nom = r.nombre || '';
-    try { sessionStorage.setItem('otm_nom', nom); localStorage.setItem('otm_dni', dniV); } catch (e) {}
-    if (roles.indexOf(r.rol) === -1) { $('seg-m').textContent = 'Este usuario no tiene acceso a esta sección.'; return; }
-    $('seg-ov').classList.remove('on');
-    cb(r.rol, tk);
-  }
-  function entrar() {
-    const b = $('seg-ok');
-    if (b.disabled) return;
-    $('seg-m').textContent = '';
-    if (paso === 'sugerir') { pasoCrear({ nombre: pendiente && pendiente.nombre }); return; }
-    let llamada;
-    if (paso === 'crear') {
-      const n1 = $('seg-n1').value.trim(), n2 = $('seg-n2').value.trim();
-      if (n1 !== n2) { $('seg-m').textContent = 'Los dos PIN no coinciden.'; return; }
-      if (!/^\d{4,8}$/.test(n1)) { $('seg-m').textContent = 'El PIN debe tener de 4 a 8 números.'; return; }
-      llamada = function (g) { g.segCrearPin(dniV, pinV, n1); };
-    } else {
-      dniV = $('seg-dni').value.replace(/\D/g, ''); pinV = $('seg-pin').value.trim();
-      if (dniV.length !== 8) { $('seg-m').textContent = 'El DNI tiene 8 números.'; return; }
-      if (!pinV) { $('seg-m').textContent = 'Ingresa tu PIN.'; return; }
-      llamada = function (g) { g.segLogin(dniV, pinV); };
-    }
-    b.disabled = true;
-    llamada(google.script.run.withSuccessHandler(function (r) {
-      b.disabled = false;
-      if (r.crear) { pasoCrear(r); return; }
-      if (!r.ok) { $('seg-m').textContent = r.msg; if (paso === 'login') $('seg-pin').value = ''; SND.play('pin'); return; }
-      SND.play('ingreso');
-      if (!r.sugerir) pinV = '';   // con recomendación se conserva en memoria por si decide crear su clave ahora
-      pendiente = null; $('seg-no').style.display = 'none';
-      exito(r);
-    }).withFailureHandler(function (e) {
-      b.disabled = false; $('seg-m').textContent = 'Error: ' + e.message;
-    }));
-  }
-  $('seg-ok').addEventListener('click', entrar);
-  // "Ahora no": sigue con la sesión que ya se había iniciado con el PIN temporal
-  $('seg-no').addEventListener('click', function () {
-    if (!pendiente) return;
-    const r = pendiente; pendiente = null; pinV = ''; paso = 'login'; $('seg-no').style.display = 'none';
-    exito({ ok: true, rol: r.rol, token: r.token, nombre: r.nombre, sugerir: false });
-  });
-  $('seg-ojo').addEventListener('click', function () {
-    const p = $('seg-pin'), ver = TS ? !p.classList.contains('ver') : p.type === 'password';   // ver = mostrar el PIN
-    if (TS) p.classList.toggle('ver', ver); else p.type = ver ? 'text' : 'password';
-    $('seg-ojo').style.opacity = ver ? '1' : '.7'; p.focus();
-  });
-  ['seg-dni', 'seg-pin', 'seg-n1', 'seg-n2'].forEach(function (id) { $(id).addEventListener('keydown', function (ev) { if (ev.key === 'Enter') entrar(); }); });
-
-  // pedir(['jefatura'], function (rol, token) {...}, 'texto')
-  // Si ya hay una sesión válida con permiso, entra sin pedir PIN.
-  function pedir(rolesOk, alOk, texto) {
-    roles = rolesOk; cb = alOk; aviso = texto || '';
-    if (!tk) { mostrar(aviso); return; }
-    google.script.run.withSuccessHandler(function (r) {
-      if (r && roles.indexOf(r) > -1) { try { sessionStorage.setItem('otm_rol', r); } catch (e) {} cb(r, tk); return; }
-      mostrar(r ? 'Esta sección es solo para jefatura. Ingresa con un usuario de jefatura.' : aviso);
-    }).withFailureHandler(function () { mostrar(aviso); }).segRol(tk);
-  }
-
-  // Úsalo en los failureHandler: si la sesión venció vuelve a pedir el PIN.
-  // solo=true: tras el PIN no se vuelve a ejecutar la carga inicial (por ejemplo, en pleno registro).
-  function error(e, solo) {
-    listo();
-    const m = String(e && e.message ? e.message : e);
-    if (m.indexOf('ACCESO_SESION') === -1) return false;
-    guardar('');
-    mostrar('Tu sesión venció. Ingresa de nuevo.');
-    if (solo) cb = function () {};
-    return true;
-  }
-  function texto(e) { return String(e && e.message ? e.message : e).replace(/^.*?ACCESO_DENEGADO:\s*/, ''); }
-
-  return { pedir: pedir, error: error, texto: texto, listo: listo, token: function () { return tk; }, nombre: function () { return nom; }, rol: function () { try { return sessionStorage.getItem('otm_rol') || ''; } catch (e) { return ''; } } };
-})();
-</script>
-<script>
-// ---- Menú lateral de CMMS Supe ----
-// Se agrega solo: pone el botón ☰ en el encabezado (.cmtop) o en la barra de la OTM (.bar-l) de cada pantalla.
-// Para agregar/quitar opciones: edita la lista "opciones" (más abajo). El rol sale de la sesión (SEG.rol()).
-(function () {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  let base = ''; try { base = sessionStorage.getItem('cm_base') || ''; } catch (e) {}
-  let ov = null, mn = null, usr = null;
-
-  function pedirBase() {
-    if (base) return;
-    google.script.run.withSuccessHandler(function (u) { base = u || ''; try { sessionStorage.setItem('cm_base', base); } catch (e) {} }).withFailureHandler(function () {}).segBase();
-  }
-  function opciones(rol) {   // [icono, texto, dirección, solo jefatura]
+  // ---------- Opciones del menú: [ícono, texto, parámetros de la dirección, clave de "pantalla actual", solo jefatura] ----------
+  function OPCIONES(rol) {
     return [
-      ['home', 'Inicio', base, false, ''],
-      ['plus', 'Nueva OTM', base + '?vista=registro', false, 'Órdenes de trabajo (OTM)'],
-      ['file', 'Ver / imprimir OTM', base + '?vista=otm', false, 'Órdenes de trabajo (OTM)'],
-      ['box', 'Catálogo de equipos', base + '?vista=equipos', false, 'Equipos y activos'],   // EquiposServer.gs; debe coincidir con pagina/index.html
-      ['cal', 'Plan de mantenimiento', base + '?vista=plan', false, 'Equipos y activos'],   // PlanServer.gs; debe coincidir con pagina/index.html
-      ['report', 'Reporte diario', base + '?vista=reporte', false, 'Reportes diarios'],   // reporte de operadores (ReporteDiario.html)
-      ['list', 'Ver / imprimir reporte', base + '?vista=reportes', false, 'Reportes diarios'],      // lista y detalle (ReporteVista.html)
-      ['cal', 'Rol de turnos', base + '?vista=rol', false, 'Personal y turnos'],   // rol mensual del personal (RolServer.gs); lo ven técnico y jefatura
-      ['gift', 'Cumpleaños y vacaciones', base + '?vista=cumple', false, 'Personal y turnos'],   // PersonalServer.gs; misma regla de acceso que el rol
-      [rol === 'jefatura' ? 'dash' : 'search', rol === 'jefatura' ? 'Dashboard' : 'Consulta y OTM', base + '?vista=dashboard', false, 'Reportes y analítica (KPIs)'],
-      ['chart', 'Informe PDF', base + '?vista=informe', 'inf', 'Reportes y analítica (KPIs)'],   // 'inf' = jefatura siempre; el técnico solo si la regla "Los técnicos pueden ver el Informe PDF" está en Sí (usr.informe)
-      ['clock', 'Bitácora', base + '?vista=bitacora', true, 'Reportes y analítica (KPIs)']   // 5.º dato = encabezado del grupo en el menú
-    ].filter(function (o) { return o[3] === 'inf' ? (rol === 'jefatura' || (rol === 'tecnico' && !!(usr && usr.informe))) : (!o[3] || rol === 'jefatura'); })
-     .filter(function (o) { return rol !== 'consulta' || o[1] === 'Inicio' || o[1] === 'Ver / imprimir reporte'; });   // áreas usuarias: solo Inicio y ver reportes
+      ['home', 'Inicio', '', 'inicio', false, ''],
+      ['plus', 'Nueva OTM', '?vista=registro', 'registro', false, 'Órdenes de trabajo (OTM)'],
+      ['file', 'Ver / imprimir OTM', '?vista=otm', 'otm', false, 'Órdenes de trabajo (OTM)'],
+      ['box', 'Catálogo de equipos', '?vista=equipos', 'equipos', false, 'Equipos y activos'],   // debe coincidir con Login.html
+      ['cal', 'Plan de mantenimiento', '?vista=plan', 'plan', false, 'Equipos y activos'],   // debe coincidir con Login.html
+      ['report', 'Reporte diario', '?vista=reporte', 'reporte', false, 'Reportes diarios'],   // debe coincidir con Login.html
+      ['list', 'Ver / imprimir reporte', '?vista=reportes', 'reportes', false, 'Reportes diarios'],
+      ['cal', 'Rol de turnos', '?vista=rol', 'rol', false, 'Personal y turnos'],   // debe coincidir con Login.html
+      ['gift', 'Cumpleaños y vacaciones', '?vista=cumple', 'cumple', false, 'Personal y turnos'],
+      [rol === 'jefatura' ? 'dash' : 'search', rol === 'jefatura' ? 'Dashboard' : 'Consulta y OTM', '?vista=dashboard', 'dashboard', false, 'Reportes y analítica (KPIs)'],
+      ['chart', 'Informe PDF', '?vista=informe', 'informe', 'inf', 'Reportes y analítica (KPIs)'],   // 'inf' = jefatura siempre; el técnico solo si la regla está en Sí (ses.inf, igual que en Login.html)
+      ['clock', 'Bitácora', '?vista=bitacora', 'bitacora', true, 'Reportes y analítica (KPIs)']   // 6.º dato = encabezado del grupo
+    ].filter(function (o) { return o[4] === 'inf' ? (rol === 'jefatura' || (rol === 'tecnico' && !!(ses && ses.inf))) : (!o[4] || rol === 'jefatura'); })
+     .filter(function (o) { return rol !== 'consulta' || o[3] === 'inicio' || o[3] === 'reportes'; });   // áreas usuarias: solo Inicio y ver reportes (igual que Login.html)
   }
-  function armar() {
-    if (mn) return;
-    ov = document.createElement('div'); ov.id = 'mn-ov'; ov.onclick = cerrar;
-    mn = document.createElement('aside'); mn.id = 'mn'; mn.setAttribute('aria-label', 'Menú');
-    document.body.appendChild(ov); document.body.appendChild(mn);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
+  function actual() {   // qué pantalla se está viendo (según la dirección)
+    var q = new URLSearchParams(location.search), v = q.get('vista') || '';
+    if (v) return v;
+    return q.get('otm') ? 'otm' : 'inicio';
   }
+
+  // ---------- Carga del sistema ----------
+  var fuente = null, fuenteO = '', tCerrar = null;   // ventana del sistema (la que mandó el último mensaje) y su origen: sirven para responderle
+  function cargar() {
+    var destino = APP_EXEC + (location.search || '');
+    document.getElementById('directo').href = destino;
+    barra.style.display = ''; barra.style.opacity = '1'; aviso.style.display = 'none';
+    f.src = destino;
+    clearTimeout(cargar.t);
+    cargar.t = setTimeout(function () { if (barra.style.opacity !== '0') aviso.style.display = 'block'; }, 15000);
+  }
+  function listo() { barra.style.opacity = '0'; aviso.style.display = 'none'; setTimeout(function () { barra.style.display = 'none'; }, 350); }
+  f.addEventListener('load', listo);
+
+  // ---------- Sesión para pintar el menú (solo nombre, cargo y rol; sin PIN ni token) ----------
+  var ses = null;
+  try { ses = JSON.parse(sessionStorage.getItem('cm_marco_ses') || 'null'); } catch (e) {}
+  function guardar() { try { if (ses) sessionStorage.setItem('cm_marco_ses', JSON.stringify(ses)); else sessionStorage.removeItem('cm_marco_ses'); } catch (e) {} }
+
   function pintar() {
-    const rol = SEG.rol() || (usr && usr.rol) || '', nombre = SEG.nombre() || (usr && usr.nombre) || '';
-    const cargo = usr && usr.cargo ? usr.cargo : (rol === 'jefatura' ? 'JEFATURA' : '');
+    var pc = window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;
+    document.body.classList.toggle('con-menu', !!(ses && ses.nombre !== undefined && pc));
+    mn.innerHTML = '';
+    if (!ses) return;
+    var h = document.createElement('div'); h.className = 'h';
+    var s1 = document.createElement('small'); s1.textContent = 'CMMS Supe';
+    var b = document.createElement('b'); b.textContent = ses.nombre || 'Bienvenido';
+    var sp = document.createElement('span'); sp.textContent = ses.cargo || (ses.rol === 'jefatura' ? 'JEFATURA' : '');
+    h.appendChild(s1); h.appendChild(b); h.appendChild(sp); mn.appendChild(h);
+    var nav = document.createElement('nav'), cur = actual();
     var grupo = '';
-    mn.innerHTML = '<div class="h"><small>CMMS Supe</small><b>' + esc(nombre || 'Bienvenido') + '</b><span>' + esc(cargo) + '</span></div><nav>' +
-      opciones(rol).map(function (o) {
-        var g = o[4] && o[4] !== grupo ? '<div class="gt">' + esc(o[4]) + '</div>' : ''; grupo = o[4];   // encabezado cuando cambia el grupo
-        return g + '<a href="' + esc(o[2]) + '" target="_top"><i>' + ICO.s(o[0]) + '</i>' + esc(o[1]) + '</a>'; }).join('') +
-      '<div class="gt">Configuración</div>' +
-      '<button type="button" id="mn-cta"><i>' + ICO.s('user') + '</i>Mi cuenta y pantalla</button>' +
-      '<a href="' + esc(base + '?vista=ayuda') + '" target="_top"><i>' + ICO.s('help') + '</i>Ayuda</a>' +   // para todos los roles (igual que pagina/index.html)
-      (rol === 'jefatura' ? '<a href="' + esc(base + '?vista=admin') + '" target="_top"><i>' + ICO.s('sliders') + '</i>Administración</a>' : '') +   // solo jefatura
-      '<button type="button" id="mn-snd"><i>' + ICO.s(SND.activo() ? 'bell' : 'belloff') + '</i>Sonidos: ' + (SND.activo() ? 'Sí' : 'No') + '</button>' +
-      '<button type="button" id="mn-out"><i>' + ICO.s('logout') + '</i>Cerrar sesión</button></nav>' +
-      '<div class="pie">Elaborado por la Jefatura de Servicios Generales<br>Hospital de Supe</div>';
-    $('mn-cta').onclick = abrirCuenta;
-    $('mn-snd').onclick = function () { SND.poner(!SND.activo()); if (SND.activo()) SND.probar(); pintar(); };   // interruptor de sonidos (activado por defecto)
-    $('mn-out').onclick = function () {
-      try { ['otm_tk', 'otm_nom', 'otm_rol'].forEach(function (k) { sessionStorage.removeItem(k); }); } catch (e) {}
-      if (base) { window.top.location.href = base; } else { window.location.reload(); }   // (no se lee window.top: la página propia es de otro dominio)
-    };
-  }
-
-  // ---- Diálogo "Mi cuenta y pantalla": mis datos, cambiar mi PIN, tamaño de letra y modo noche ----
-  // Se abre desde el menú (botón "Mi cuenta y pantalla") o, con el menú de la página marco, por el mensaje 'cuenta'.
-  // Servidor: segMiCuenta(token) y segCambiarMiPin(actual, nuevo, token) en Seguridad.gs. El usuario de consulta solo ve sus datos y la pantalla.
-  let cuOv = null;
-  function abrirCuenta() {
-    if (!SEG.token()) return;
-    cerrar();
-    if (!cuOv) {
-      cuOv = document.createElement('div'); cuOv.id = 'cu-ov';
-      cuOv.addEventListener('click', function (ev) { if (ev.target === cuOv) cuOv.classList.remove('on'); });
-      document.body.appendChild(cuOv);
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cuOv) cuOv.classList.remove('on'); });
-    }
-    cuOv.innerHTML = '<div id="cu" role="dialog" aria-modal="true" aria-label="Mi cuenta y pantalla"><h2>Mi cuenta y pantalla</h2><div class="nt" id="cu-c">Cargando…</div></div>';
-    cuOv.classList.add('on');
-    google.script.run.withSuccessHandler(pintarCuenta)
-      .withFailureHandler(function (e) { cuOv.classList.remove('on'); SEG.error(e); }).segMiCuenta(SEG.token());
-  }
-  function btnsSeg(id, lista, actual) {
-    return '<div class="sg" id="' + id + '">' + lista.map(function (x) { return '<button type="button" data-v="' + x[0] + '"' + (x[0] === actual ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>';
-  }
-  function pintarCuenta(c) {
-    const rolTxt = { jefatura: 'Jefatura', consulta: 'Consulta', tecnico: 'Técnico' }[c.rol] || c.rol;
-    const puedePin = c.rol !== 'consulta';
-    const box = document.getElementById('cu');
-    box.innerHTML = '<h2>Mi cuenta y pantalla</h2>' +
-      '<div class="dt"><span>Nombre</span><b>' + esc(c.nombre) + '</b><span>Cargo</span><b>' + esc(c.cargo || '—') + '</b><span>Rol</span><b>' + esc(rolTxt) + '</b>' +
-      (puedePin ? '<span>Mi PIN</span><b>' + (c.pin === 'PERSONAL' ? 'Personal ✔' : 'Temporal (cámbialo)') + '</b>' : '') + '</div>' +
-      (puedePin ? '<h3>Cambiar mi PIN</h3>' +
-        '<label for="cu-a">PIN actual</label><input id="cu-a" inputmode="numeric" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false">' +
-        '<label for="cu-n">PIN nuevo (4 a 8 números)</label><input id="cu-n" inputmode="numeric" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false">' +
-        '<label for="cu-r">Repite el PIN nuevo</label><input id="cu-r" inputmode="numeric" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false">' +
-        '<div class="nt">No uses tu DNI ni un número repetido (1111). No lo compartas.</div><button type="button" class="bt" id="cu-g">Guardar PIN nuevo</button><div class="ms" id="cu-m" role="status" aria-live="polite"></div>' : '') +
-      '<h3>Tamaño de letra</h3>' + btnsSeg('cu-l', [['n', 'Normal'], ['g', 'Grande'], ['xg', 'Muy grande']], PANT.letra()) +
-      '<h3>Colores de pantalla</h3>' + btnsSeg('cu-t', [['c', 'Claro'], ['n', 'Noche'], ['a', 'Automático']], PANT.tema()) +
-      '<div class="nt">Solo cambia en este equipo. Al imprimir siempre sale normal.</div>' +
-      '<button type="button" class="bt s" id="cu-x" style="width:100%">Cerrar</button>';
-    box.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', function () { i.value = i.value.replace(/\D/g, '').slice(0, 8); }); });
-    document.getElementById('cu-x').onclick = function () { cuOv.classList.remove('on'); };
-    [['cu-l', PANT.ponerLetra], ['cu-t', PANT.ponerTema]].forEach(function (p) {
-      document.getElementById(p[0]).onclick = function (ev) {
-        const b = ev.target.closest('button'); if (!b) return;
-        p[1](b.dataset.v); this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      };
+    OPCIONES(ses.rol).forEach(function (o) {
+      if (o[5] && o[5] !== grupo) { var gt = document.createElement('div'); gt.className = 'gt'; gt.textContent = o[5]; nav.appendChild(gt); }   // encabezado cuando cambia el grupo
+      grupo = o[5];
+      var a = document.createElement('a'); a.href = location.pathname + o[2]; a.dataset.q = o[2];
+      if (o[3] === cur) a.className = 'on';
+      a.innerHTML = '<i>' + ico(o[0]) + '</i>'; a.appendChild(document.createTextNode(o[1]));
+      nav.appendChild(a);
     });
-    const g = document.getElementById('cu-g'); if (!g) return;
-    function m(t, ok) { const e = document.getElementById('cu-m'); e.textContent = t || ''; e.className = 'ms ' + (ok ? 'ok' : 'bad'); }
-    g.onclick = function () {
-      const a = document.getElementById('cu-a').value, n = document.getElementById('cu-n').value, r = document.getElementById('cu-r').value;
-      if (!a) { m('Escribe tu PIN actual.', false); return; }
-      if (!/^\d{4,8}$/.test(n)) { m('El PIN nuevo debe tener de 4 a 8 números.', false); return; }
-      if (n !== r) { m('El PIN nuevo y su repetición no coinciden.', false); return; }
-      g.disabled = true; m('Guardando…', true);
-      google.script.run.withSuccessHandler(function (x) {
-        g.disabled = false;
-        if (!x || !x.ok) { m((x && x.msg) || 'No se pudo cambiar el PIN.', false); return; }
-        ['cu-a', 'cu-n', 'cu-r'].forEach(function (k) { document.getElementById(k).value = ''; });
-        m('Listo: tu PIN personal quedó guardado. Desde ahora entra con el nuevo.', true); try { SND.play('ok'); } catch (e) {}
-      }).withFailureHandler(function (e) { g.disabled = false; if (!SEG.error(e, true)) m('No se pudo cambiar: ' + SEG.texto(e), false); }).segCambiarMiPin(a, n, SEG.token());
-    };
-  }
-  function abrir() {
-    armar(); pedirBase();
-    if (!usr && SEG.token()) {   // completa nombre y cargo si hace falta
-      google.script.run.withSuccessHandler(function (u) { usr = u; if (mn.classList.contains('on')) pintar(); }).withFailureHandler(function () {}).segUsuario(SEG.token());
+    var sep = document.createElement('div'); sep.className = 'gt'; sep.textContent = 'Configuración'; nav.appendChild(sep);
+    var ay = document.createElement('a'); ay.href = location.pathname + '?vista=ayuda'; ay.dataset.q = '?vista=ayuda';   // Ayuda: todos los roles (igual que en Login.html)
+    if (cur === 'ayuda') ay.className = 'on';
+    ay.innerHTML = '<i>' + ico('help') + '</i>'; ay.appendChild(document.createTextNode('Ayuda')); nav.appendChild(ay);
+    if (ses.rol === 'jefatura') {   // Administración: solo jefatura (igual que en Login.html)
+      var ad = document.createElement('a'); ad.href = location.pathname + '?vista=admin'; ad.dataset.q = '?vista=admin';
+      if (cur === 'admin') ad.className = 'on';
+      ad.innerHTML = '<i>' + ico('sliders') + '</i>'; ad.appendChild(document.createTextNode('Administración')); nav.appendChild(ad);
     }
-    pintar(); ov.classList.add('on'); mn.classList.add('on');
+    var bc = document.createElement('button'); bc.type = 'button'; bc.id = 'mn-cta';   // "Mi cuenta y pantalla": el diálogo vive dentro de la pantalla del sistema (se le avisa con 'cuenta')
+    bc.innerHTML = '<i>' + ico('user') + '</i>'; bc.appendChild(document.createTextNode('Mi cuenta y pantalla')); nav.appendChild(bc);
+    var bs = document.createElement('button'); bs.type = 'button'; bs.id = 'mn-snd';
+    bs.innerHTML = '<i>' + ico(ses.snd === false ? 'belloff' : 'bell') + '</i>'; bs.appendChild(document.createTextNode('Sonidos: ' + (ses.snd === false ? 'No' : 'Sí')));
+    var bo = document.createElement('button'); bo.type = 'button'; bo.id = 'mn-out';
+    bo.innerHTML = '<i>' + ico('logout') + '</i>'; bo.appendChild(document.createTextNode('Cerrar sesión'));
+    nav.appendChild(bs); nav.appendChild(bo); mn.appendChild(nav);
+    var pie = document.createElement('div'); pie.className = 'pie'; pie.innerHTML = 'Elaborado por la Jefatura de Servicios Generales<br>Hospital de Supe'; mn.appendChild(pie);
   }
-  function cerrar() { if (mn) { mn.classList.remove('on'); ov.classList.remove('on'); } }
 
-  // ---- Menú FIJO en computador (pantalla ancha + mouse). En celular/tablet el menú sigue deslizable (☰). ----
-  // Se muestra apenas hay sesión (sin esperar a la carga) para que la página no "salte". Las pantallas no necesitan hacer nada.
-  const MQ = window.matchMedia ? window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)') : null;
-  function esPC() { return !!(MQ && MQ.matches); }
-  let tkFijo = null;   // sesión con la que se pintó el menú fijo (si cambia, se vuelve a pintar)
-  function abrirFijo() {
-    if (!SEG.token()) return;
-    tkFijo = SEG.token(); armar(); pedirBase();
-    document.body.classList.add('mn-fijo');   // primero la clase (quita la animación) y luego se muestra
-    if (!usr) {
-      google.script.run.withSuccessHandler(function (u) { usr = u; pintar(); }).withFailureHandler(function () {}).segUsuario(SEG.token());
+  // Clic en una opción: solo cambia el contenido de la derecha (el menú no se recarga)
+  mn.addEventListener('click', function (ev) {
+    var a = ev.target.closest('a');
+    if (a) {
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) return;   // abrir en pestaña nueva: comportamiento normal
+      ev.preventDefault();
+      history.pushState(null, '', location.pathname + a.dataset.q);
+      pintar(); cargar(); return;
     }
-    pintar(); mn.classList.add('on');
-  }
-  function aplicarFijo() {
-    if (externo) return;   // el menú lo dibuja la página marco
-    if (!esPC()) { document.body.classList.remove('mn-fijo'); cerrar(); tkFijo = null; return; }
-    abrirFijo();
-  }
-  // ---- Página marco (GitHub Pages): en computador ella dibuja el MENÚ, para que no desaparezca al cambiar de pantalla ----
-  // Conversación (postMessage) entre esta pantalla y la página marco:
-  //   aquí → marco : 'hola' (¿tienes menú?) · 'sesion' {nombre, cargo, rol, snd} · 'sinsesion' · 'cerrado'
-  //   marco → aquí : 'externo' (sí, yo dibujo el menú) · 'cerrar' (cerrar sesión) · 'snd' {v} (sonidos sí/no) · 'cuenta' (abrir el diálogo Mi cuenta y pantalla)
-  // Si la marco no responde (se abrió el /exec directo, o es celular), esta pantalla dibuja su propio menú como siempre.
-  // INTERRUPTOR: false = el menú lo dibuja siempre esta pantalla (modo actual, simple y estable).
-  //              true  = en computador lo dibuja la página marco de GitHub (requiere el index.html con menú; ver carpeta "pagina").
-  const MENU_EN_MARCO = true;
-  let externo = false, extTimer = null, tkInf = null;
-  function origenMarco() {   // origen de la página marco (sale de URL_PUBLICA); '' si no hay marco
-    try { const u = new URL(base); return /(^|\.)script\.google\.com$/.test(u.hostname) ? '' : u.origin; } catch (e) { return ''; }
-  }
-  function aTop(m, abierto) {   // abierto=true: se permite enviar sin conocer el origen (solo el 'hola', sin datos)
-    const o = origenMarco() || (abierto ? '*' : '');
-    if (!o) return;
-    try { window.top.postMessage(Object.assign({cmms: 1}, m), o); } catch (e) {}
-  }
-  function informar() {   // manda a la marco quién es el usuario (para pintar su menú)
-    if (!externo || !SEG.token()) return;
-    if (!usr) {
-      google.script.run.withSuccessHandler(function (u) { if (u) { usr = u; informar(); } }).withFailureHandler(function () {}).segUsuario(SEG.token());
+    if (ev.target.closest('#mn-cta')) {
+      if (fuente) { try { fuente.postMessage({cmms: 1, t: 'cuenta'}, fuenteO); } catch (e) {} }
       return;
     }
-    aTop({t: 'sesion', nombre: SEG.nombre() || usr.nombre || '', cargo: usr.cargo || '', rol: SEG.rol() || usr.rol || '', snd: SND.activo(), inf: !!usr.informe});
-  }
-  function modoExterno() {
-    externo = true; clearTimeout(extTimer);
-    document.body.classList.remove('mn-fijo'); document.body.classList.add('mn-ext'); cerrar();
-    tkInf = null;   // el vigilante manda la sesión enseguida
-  }
-  window.addEventListener('message', function (e) {
-    const m = e.data, o = origenMarco();
-    if (e.source !== window.top || !m || m.cmms !== 1 || (o && e.origin !== o)) return;
-    if (m.t === 'externo') modoExterno();
-    else if (m.t === 'cerrar') {
-      try { ['otm_tk', 'otm_nom', 'otm_rol'].forEach(function (k) { sessionStorage.removeItem(k); }); } catch (x) {}
-      aTop({t: 'cerrado'}, true);
-    } else if (m.t === 'cuenta') { abrirCuenta();
-    } else if (m.t === 'snd') { SND.poner(!!m.v); if (m.v) SND.probar(); informar(); }
+    if (ev.target.closest('#mn-snd')) {
+      var nuevo = !(ses && ses.snd === false);   // si estaba activado → se apaga
+      if (fuente) { try { fuente.postMessage({cmms: 1, t: 'snd', v: !nuevo}, fuenteO); } catch (e) {} }
+      if (ses) { ses.snd = !nuevo; guardar(); pintar(); }
+      return;
+    }
+    if (ev.target.closest('#mn-out')) {
+      if (fuente) { try { fuente.postMessage({cmms: 1, t: 'cerrar'}, fuenteO); } catch (e) {} tCerrar = setTimeout(cerrado, 1500); }   // si no responde, se cierra igual
+      else cerrado();
+    }
   });
-  window.addEventListener('cm-sinsesion', function () { tkInf = null; aTop({t: 'sinsesion'}, true); });
+  function cerrado() { clearTimeout(tCerrar); ses = null; guardar(); pintar(); history.replaceState(null, '', location.pathname); cargar(); }
+  window.addEventListener('popstate', function () { pintar(); cargar(); });   // botones atrás/adelante
+  window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').addEventListener('change', pintar);
 
-  // Vigila el ingreso: al iniciar sesión (o cambiar de usuario) pinta el menú (fijo propio, o informa a la marco). No actúa con la ventana de acceso abierta.
-  setInterval(function () {
-    const o = $('seg-ov');
-    if (!SEG.token() || (o && o.classList.contains('on'))) return;
-    if (externo) { if (tkInf !== SEG.token()) { tkInf = SEG.token(); usr = null; informar(); } return; }
-    if (!esPC()) return;
-    if (tkFijo !== SEG.token()) { usr = null; abrirFijo(); }
-  }, 800);
-  if (MQ) { const cambio = function () { tkFijo = null; aplicarFijo(); }; if (MQ.addEventListener) MQ.addEventListener('change', cambio); else if (MQ.addListener) MQ.addListener(cambio); }
-  function boton(claseExtra) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'mn-b' + (claseExtra ? ' ' + claseExtra : '');
-    b.setAttribute('aria-label', 'Abrir menú'); b.innerHTML = ICO.s('menu'); b.onclick = abrir; return b;
-  }
-  function montar() {
-    const top = document.querySelector('.cmtop'), bar = document.querySelector('.bar-l');
-    if (top && top.firstElementChild) {   // encabezado azul: botón a la izquierda del título
-      const sp = top.firstElementChild, w = document.createElement('div');
-      while (sp.firstChild) w.appendChild(sp.firstChild);
-      sp.style.display = 'flex'; sp.style.alignItems = 'center'; sp.style.gap = '12px';
-      sp.appendChild(boton('')); sp.appendChild(w);
-    } else if (bar) {   // pantalla de la OTM
-      bar.insertBefore(boton('l'), bar.firstChild);
+  // ---------- Conversación con el sistema (iframe). Solo se aceptan mensajes de Google (googleusercontent.com) ----------
+  window.addEventListener('message', function (e) {
+    var m = e.data, host = '';
+    try { host = new URL(e.origin).hostname; } catch (x) {}
+    if (!m || m.cmms !== 1 || !/(^|\.)googleusercontent\.com$/.test(host)) return;
+    fuente = e.source; fuenteO = e.origin;
+    if (m.t === 'hola') {
+      var pc = window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;
+      if (pc) { try { e.source.postMessage({cmms: 1, t: 'externo'}, e.origin); } catch (x) {} }   // "yo dibujo el menú"
+    } else if (m.t === 'sesion') {
+      ses = { nombre: String(m.nombre || '').slice(0, 120), cargo: String(m.cargo || '').slice(0, 80), rol: m.rol === 'jefatura' ? 'jefatura' : (m.rol === 'consulta' ? 'consulta' : 'tecnico'), snd: m.snd !== false, inf: m.inf === true };
+      guardar(); pintar();
+    } else if (m.t === 'sinsesion') {
+      ses = null; guardar(); pintar();
+    } else if (m.t === 'cerrado') {
+      cerrado();
     }
-    setTimeout(pedirBase, 1200);
-    if (MENU_EN_MARCO) aTop({t: 'hola'}, true);   // ¿hay página marco que dibuje el menú? (responde 'externo')
-    if (esPC()) {
-      // Con marco conocida se espera su respuesta (1,5 s); si no llega, se dibuja el menú propio. Sin marco: de inmediato.
-      if (MENU_EN_MARCO && origenMarco()) extTimer = setTimeout(function () { if (!externo) aplicarFijo(); }, 1500);
-      else aplicarFijo();
-    }
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
+  });
+
+  pintar(); cargar();
 })();
 </script>
+</body>
+</html>
