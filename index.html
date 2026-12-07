@@ -104,6 +104,7 @@
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',   // Ayuda
     cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+    calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',   // Herramientas
     gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>'
   };
   function ico(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
@@ -121,6 +122,7 @@
       ['list', 'Ver / imprimir reporte', '?vista=reportes', 'reportes', false, 'Reportes diarios'],
       ['cal', 'Rol de turnos', '?vista=rol', 'rol', false, 'Personal y turnos'],   // debe coincidir con Login.html
       ['gift', 'Cumpleaños y vacaciones', '?vista=cumple', 'cumple', false, 'Personal y turnos'],
+      ['calc', 'Herramientas', '?vista=herramientas', 'herramientas', false, 'Ayudas'],   // debe coincidir con Login.html
       [rol === 'jefatura' ? 'dash' : 'search', rol === 'jefatura' ? 'Dashboard' : 'Consulta y OTM', '?vista=dashboard', 'dashboard', false, 'Reportes y analítica (KPIs)'],
       ['chart', 'Informe PDF', '?vista=informe', 'informe', 'inf', 'Reportes y analítica (KPIs)'],   // 'inf' = jefatura siempre; el técnico solo si la regla está en Sí (ses.inf, igual que en Login.html)
       ['clock', 'Bitácora', '?vista=bitacora', 'bitacora', true, 'Reportes y analítica (KPIs)']   // 6.º dato = encabezado del grupo
