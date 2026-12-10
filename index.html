@@ -38,6 +38,23 @@
   #barra { position: fixed; left: 0; right: 0; top: 0; height: 3px; overflow: hidden; z-index: 5; transition: opacity .3s; }
   #barra i { display: block; height: 100%; width: 40%; background: #1a5c9a; border-radius: 3px; animation: ir 1.1s ease-in-out infinite; }
   @keyframes ir { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+  /* ---- Franja de carga (solo computador con el menú visible) ----
+     Al tocar una opción del menú se tapa el área de la derecha con una franja azul + el TÍTULO de la opción + bloques grises,
+     y una línea ámbar de carga debajo de la franja. Se quita cuando la pantalla termina de cargar (evento load del iframe).
+     Así no se ve la pantalla anterior ni un blanco. Alto de la franja = alto del encabezado .cmtop de las pantallas (62px):
+     si algún día cambia ese encabezado, cambiar --alto-franja. Si molesta, borrar este bloque, el div #fr y las líneas marcadas "FRANJA" en el script. */
+  :root { --alto-franja: 62px; }
+  #fr { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; background: #f3f6f9; overflow: hidden; }
+  #fr .fh { box-sizing: border-box; height: var(--alto-franja); background: #0b5394; color: #fff; padding: 12px 20px; }
+  #fr .fh small { display: block; font-size: 11px; font-weight: 600; letter-spacing: 1.2px; opacity: .8; text-transform: uppercase; line-height: 1.25; }
+  #fr .fh b { display: block; font-size: 17px; font-weight: 700; letter-spacing: .2px; text-transform: uppercase; line-height: 1.3; }
+  #fr .sk { max-width: 760px; margin: 22px auto 0; padding: 0 20px; }
+  #fr .sk i { display: block; height: 12px; margin-bottom: 12px; background: #e3eaf3; }
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+    body.con-menu.cargando #fr { display: block; left: 290px; }
+    body.con-menu.cargando #barra { top: var(--alto-franja); z-index: 6; }   /* la línea de carga baja al borde inferior de la franja */
+    body.con-menu.cargando #barra i { background: #f6b26b; }                 /* ámbar sobre el fondo claro */
+  }
   #aviso { display: none; position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 14px; line-height: 1.4; color: #444; z-index: 6; }
   #aviso a { color: #1a5c9a; font-weight: 600; }
 
@@ -66,6 +83,7 @@
 </head>
 <body>
 <aside id="mn" aria-label="Menú"></aside>
+<div id="fr" aria-hidden="true"><div class="fh"><small>CMMS Supe</small><b id="fr-t"></b></div><div class="sk"><i style="width:70%"></i><i style="width:92%"></i><i style="width:55%"></i><i style="width:80%"></i></div></div>   <!-- FRANJA: ver bloque de estilos -->
 <div id="barra"><i></i></div>
 <iframe id="app" title="CMMS Supe" allow="camera; clipboard-write; fullscreen" referrerpolicy="no-referrer"></iframe>
 <div id="aviso">Está tardando más de lo normal. <a id="directo" href="#">Abrir directamente</a></div>
@@ -143,11 +161,17 @@
     var destino = APP_EXEC + (location.search || '');
     document.getElementById('directo').href = destino;
     barra.style.display = ''; barra.style.opacity = '1'; aviso.style.display = 'none';
+    // FRANJA: título de la opción tocada (el mismo texto del menú) y se tapa el área mientras carga. Solo se ve en computador con menú (ver CSS).
+    var q = actual(), tit = q === 'ayuda' ? 'Ayuda' : (q === 'admin' ? 'Administración' : '');
+    if (!tit && ses) OPCIONES(ses.rol).forEach(function (o) { if (o[3] === q) tit = o[1]; });
+    document.getElementById('fr-t').textContent = tit || 'Cargando…';
+    document.body.classList.add('cargando');
     f.src = destino;
-    clearTimeout(cargar.t);
+    clearTimeout(cargar.t); clearTimeout(cargar.t2);
     cargar.t = setTimeout(function () { if (barra.style.opacity !== '0') aviso.style.display = 'block'; }, 15000);
+    cargar.t2 = setTimeout(function () { document.body.classList.remove('cargando'); }, 20000);   // FRANJA: si la carga se atasca, se destapa lo que haya
   }
-  function listo() { barra.style.opacity = '0'; aviso.style.display = 'none'; setTimeout(function () { barra.style.display = 'none'; }, 350); }
+  function listo() { barra.style.opacity = '0'; aviso.style.display = 'none'; document.body.classList.remove('cargando'); clearTimeout(cargar.t2); setTimeout(function () { barra.style.display = 'none'; }, 350); }
   f.addEventListener('load', listo);
 
   // ---------- Sesión para pintar el menú (solo nombre, cargo y rol; sin PIN ni token) ----------
