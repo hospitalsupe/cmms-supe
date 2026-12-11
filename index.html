@@ -165,14 +165,16 @@
     var q = actual(), tit = q === 'ayuda' ? 'Ayuda' : (q === 'admin' ? 'Administración' : '');
     if (!tit && ses) OPCIONES(ses.rol).forEach(function (o) { if (o[3] === q) tit = o[1]; });
     document.getElementById('fr-t').textContent = tit || 'Cargando…';
-    document.body.classList.add('cargando');
+    if (document.body.classList.contains('con-menu')) document.body.classList.add('cargando'); else document.body.classList.remove('cargando');   // solo computador con menú
     f.src = destino;
     clearTimeout(cargar.t); clearTimeout(cargar.t2);
     cargar.t = setTimeout(function () { if (barra.style.opacity !== '0') aviso.style.display = 'block'; }, 15000);
     cargar.t2 = setTimeout(function () { document.body.classList.remove('cargando'); }, 20000);   // FRANJA: si la carga se atasca, se destapa lo que haya
   }
   function listo() { barra.style.opacity = '0'; aviso.style.display = 'none'; document.body.classList.remove('cargando'); clearTimeout(cargar.t2); setTimeout(function () { barra.style.display = 'none'; }, 350); }
-  f.addEventListener('load', listo);
+  // FRANJA: con la franja puesta NO se quita al cargar el documento (la pantalla aún muestra su propio "Cargando…");
+  // se quita cuando la pantalla avisa 'listo' (mensaje desde Login.html → SEG.listo). Sin franja (celular) todo sigue como antes.
+  f.addEventListener('load', function () { if (!document.body.classList.contains('cargando')) listo(); });
 
   // ---------- Sesión para pintar el menú (solo nombre, cargo y rol; sin PIN ni token) ----------
   var ses = null;
@@ -258,6 +260,8 @@
     } else if (m.t === 'sesion') {
       ses = { nombre: String(m.nombre || '').slice(0, 120), cargo: String(m.cargo || '').slice(0, 80), rol: m.rol === 'jefatura' ? 'jefatura' : (m.rol === 'consulta' ? 'consulta' : 'tecnico'), snd: m.snd !== false, inf: m.inf === true };
       guardar(); pintar();
+    } else if (m.t === 'listo') {
+      listo();   // FRANJA: la pantalla ya pintó
     } else if (m.t === 'sinsesion') {
       ses = null; guardar(); pintar();
     } else if (m.t === 'cerrado') {
