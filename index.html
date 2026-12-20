@@ -83,29 +83,33 @@
 
   /* ---- BARRA INFERIOR FLOTANTE (solo celular y tablet táctil; en computador sigue el menú lateral) ----
      Qué es: 4 accesos directos (Inicio · OTM · Reporte · Plan) + "Más", que abre el menú completo como una hoja desde abajo.
-     Dónde se toca: opciones de la barra → función pintarBarra() · alto de la barra → --alto-bb · colores → #bb y #mn de este bloque.
+     Dónde se toca: opciones de la barra → función pintarBarra() · tamaño y colores → #bb y #mn de este bloque.
      Seguridad: la barra y la hoja solo existen con sesión iniciada (clase con-barra). La capa oscura #mas-ov solo se muestra
      MIENTRAS la hoja está abierta (clase mas), así que no puede quedar tapando la pantalla por error.
      Teclado: cuando aparece el teclado del celular, la barra se esconde (clase teclado) para no robar espacio al formulario. */
-  :root { --alto-bb: 66px; }
-  #bb { display: none; position: fixed; left: 8px; right: 8px; bottom: calc(6px + env(safe-area-inset-bottom)); height: 54px; z-index: 13; box-sizing: border-box; background: #fff; border: 1px solid #cfdcec; border-radius: 4px; box-shadow: 0 4px 14px rgba(11,61,115,.20); font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
-  #bb a, #bb button { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 0 0; border: 0; background: transparent; font: inherit; font-size: 10.5px; font-weight: 600; letter-spacing: .2px; color: #5d6b7a; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  #bb .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  #bb .on { color: #0b5394; font-weight: 700; }
-  #bb .on:before { content: ""; position: absolute; top: -1px; left: 22%; right: 22%; height: 3px; background: #0b5394; }
+  /* DISEÑO "TIPO INSTAGRAM" (20/12/2026): la barra flota SOBRE el contenido (la pantalla ocupa todo el alto y se ve por los lados y por detrás),
+     solo íconos (los textos quedan ocultos pero los leen los lectores de pantalla), forma de píldora, y color según el tema de la pantalla
+     (clara u oscura: la pantalla avisa con el mensaje 'tema' y esta página pone la clase "noche" en <body>).
+     Para que la barra no tape lo de abajo, esta página le dice a la pantalla cuántos píxeles ocupa (mensaje 'barra' → variable --barra-inf en Login.html).
+     Dónde tocar: tamaño y márgenes → #bb · color claro → #bb · color oscuro → body.noche #bb · forma → border-radius. */
+  #bb { display: none; position: fixed; left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom)); height: 56px; z-index: 13; box-sizing: border-box; padding: 0 6px; align-items: center; background: rgba(255,255,255,.97); border: 1px solid #cfdcec; border-radius: 30px; box-shadow: 0 4px 16px rgba(11,61,115,.25); font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+  #bb a, #bb button { position: relative; flex: 1; min-width: 0; height: 44px; margin: 0 2px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 22px; background: transparent; color: #5d6b7a; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #bb span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #bb .ic { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  #bb .on { color: #0b5394; background: rgba(11,83,148,.13); }
+  body.noche #bb { background: rgba(28,31,36,.97); border-color: #323a44; box-shadow: 0 4px 16px rgba(0,0,0,.55); }
+  body.noche #bb a, body.noche #bb button { color: #9aa7b5; }
+  body.noche #bb .on { color: #8cc4f5; background: rgba(140,196,245,.18); }
   #mas-ov { display: none; position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(15,27,40,.45); z-index: 11; }
-  body.con-barra { background: #eef3f8; }
   body.con-barra #bb { display: flex; }
-  /* OJO: un iframe con height:auto mide solo 150 px; por eso el alto se indica expresamente (pantalla menos la barra) */
-  body.con-barra iframe#app { height: calc(100% - var(--alto-bb) - env(safe-area-inset-bottom)); bottom: auto; }
-  body.con-barra #aviso { bottom: calc(var(--alto-bb) + 14px); }
+  body.con-barra #aviso { bottom: 84px; }
   body.con-barra.mas #mas-ov { display: block; }
-  body.con-barra #mn { top: auto; left: 8px; right: 8px; bottom: calc(var(--alto-bb) + env(safe-area-inset-bottom)); width: auto; max-height: 74vh; border: 1px solid #cfdcec; border-top: 3px solid #0b5394; border-radius: 4px; z-index: 12; box-shadow: 0 -4px 18px rgba(11,61,115,.22); }
+  /* la hoja "Más" se abre justo encima de la barra */
+  body.con-barra #mn { top: auto; left: 14px; right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; max-height: 72vh; border: 1px solid #cfdcec; border-top: 3px solid #0b5394; border-radius: 18px; overflow: hidden; z-index: 12; box-shadow: 0 -4px 18px rgba(11,61,115,.25); }
   body.con-barra.mas #mn { display: flex; }
   body.con-barra #mn nav { min-height: 0; }
-  body.con-barra #mn .pie { display: none; }   /* en la hoja "Más" el pie de página sobra: así caben más opciones */
+  body.con-barra #mn .pie { display: none; }
   body.con-barra.teclado #bb, body.con-barra.teclado #mas-ov, body.con-barra.teclado #mn { display: none; }
-  body.con-barra.teclado iframe#app { height: 100%; }
 </style>
 </head>
 <body>
@@ -260,6 +264,7 @@
   var bb = document.getElementById('bb');
   function pintarBarra() {
     bb.innerHTML = '';
+    setTimeout(avisarBarra, 0);
     if (!ses) return;
     var lista = ses.rol === 'consulta'
       ? [['home', 'Inicio', '', 'inicio'], ['list', 'Reportes', '?vista=reportes', 'reportes']]
@@ -275,6 +280,14 @@
     if (abierta || !enBarra) m.className = 'on';   // "Más" se ilumina si la pantalla actual no está en la barra (p. ej. Dashboard)
     m.innerHTML = ico(abierta ? 'x' : 'menu') + '<span>' + (abierta ? 'Cerrar' : 'Más') + '</span>'; bb.appendChild(m);
   }
+  // Le dice a la pantalla (iframe) cuántos píxeles tapa la barra, para que deje ese espacio abajo y suba sus botones fijos. 0 = sin barra.
+  function avisarBarra() {
+    if (!fuente) return;
+    var px = 0;
+    if (document.body.classList.contains('con-barra') && !document.body.classList.contains('teclado')) px = Math.round(window.innerHeight - bb.getBoundingClientRect().top + 8);
+    try { fuente.postMessage({cmms: 1, t: 'barra', px: Math.max(0, px)}, fuenteO); } catch (x) {}
+  }
+  window.addEventListener('resize', avisarBarra);
   function cerrarMas() { document.body.classList.remove('mas'); pintarBarra(); }
   bb.addEventListener('click', function (ev) {
     var a = ev.target.closest('a');
@@ -289,6 +302,7 @@
     var revisaTeclado = function () {
       altoMax = Math.max(altoMax, window.innerHeight, window.visualViewport.height);
       document.body.classList.toggle('teclado', window.visualViewport.height < altoMax - 150);
+      avisarBarra();
     };
     window.visualViewport.addEventListener('resize', revisaTeclado);
     window.addEventListener('orientationchange', function () { altoMax = 0; setTimeout(revisaTeclado, 400); });
@@ -334,9 +348,12 @@
       // Si algún día falla la barra del celular y quieres volver al menú deslizable de cada pantalla, cambia true por pc en la línea de abajo.
       var pc = window.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches;
       if (true) { try { e.source.postMessage({cmms: 1, t: 'externo'}, e.origin); } catch (x) {} }
+      setTimeout(avisarBarra, 50);
     } else if (m.t === 'sesion') {
       ses = { nombre: String(m.nombre || '').slice(0, 120), cargo: String(m.cargo || '').slice(0, 80), rol: m.rol === 'jefatura' ? 'jefatura' : (m.rol === 'consulta' ? 'consulta' : 'tecnico'), snd: m.snd !== false, inf: m.inf === true };
       guardar(); pintar();
+    } else if (m.t === 'tema') {
+      document.body.classList.toggle('noche', !!m.noche);   // la pantalla está en modo noche → barra oscura
     } else if (m.t === 'listo') {
       listo();   // FRANJA: la pantalla ya pintó
     } else if (m.t === 'sinsesion') {
