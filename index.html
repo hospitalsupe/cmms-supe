@@ -96,7 +96,8 @@
   #mas-ov { display: none; position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(15,27,40,.45); z-index: 11; }
   body.con-barra { background: #eef3f8; }
   body.con-barra #bb { display: flex; }
-  body.con-barra iframe#app { height: auto; bottom: calc(var(--alto-bb) + env(safe-area-inset-bottom)); }
+  /* OJO: un iframe con height:auto mide solo 150 px; por eso el alto se indica expresamente (pantalla menos la barra) */
+  body.con-barra iframe#app { height: calc(100% - var(--alto-bb) - env(safe-area-inset-bottom)); bottom: auto; }
   body.con-barra #aviso { bottom: calc(var(--alto-bb) + 14px); }
   body.con-barra.mas #mas-ov { display: block; }
   body.con-barra #mn { top: auto; left: 8px; right: 8px; bottom: calc(var(--alto-bb) + env(safe-area-inset-bottom)); width: auto; max-height: 74vh; border: 1px solid #cfdcec; border-top: 3px solid #0b5394; border-radius: 4px; z-index: 12; box-shadow: 0 -4px 18px rgba(11,61,115,.22); }
@@ -104,7 +105,7 @@
   body.con-barra #mn nav { min-height: 0; }
   body.con-barra #mn .pie { display: none; }   /* en la hoja "Más" el pie de página sobra: así caben más opciones */
   body.con-barra.teclado #bb, body.con-barra.teclado #mas-ov, body.con-barra.teclado #mn { display: none; }
-  body.con-barra.teclado iframe#app { bottom: 0; }
+  body.con-barra.teclado iframe#app { height: 100%; }
 </style>
 </head>
 <body>
