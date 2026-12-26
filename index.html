@@ -201,6 +201,7 @@
     if (!tit && ses) OPCIONES(ses.rol).forEach(function (o) { if (o[3] === q) tit = o[1]; });
     document.getElementById('fr-t').textContent = tit || 'Cargando…';
     if (document.body.classList.contains('con-menu')) document.body.classList.add('cargando'); else document.body.classList.remove('cargando');   // solo computador con menú
+    cargar.t0 = performance.now(); cargar.vel = false;   // MEDIDOR: hora del clic (se devuelve a la pantalla cuando avisa que está lista)
     f.src = destino;
     clearTimeout(cargar.t); clearTimeout(cargar.t2);
     cargar.t = setTimeout(function () { if (barra.style.opacity !== '0') aviso.style.display = 'block'; }, 15000);
@@ -355,6 +356,8 @@
     } else if (m.t === 'tema') {
       document.body.classList.toggle('noche', !!m.noche);   // la pantalla está en modo noche → barra oscura
     } else if (m.t === 'listo') {
+      // MEDIDOR DE VELOCIDAD: se le dice a la pantalla cuántos ms pasaron desde el clic (solo la primera vez por carga). Es opcional: sin esto, el medidor igual funciona.
+      if (cargar.t0 && !cargar.vel) { cargar.vel = true; try { e.source.postMessage({cmms: 1, t: 'vel', ms: Math.round(performance.now() - cargar.t0)}, e.origin); } catch (x) {} }
       listo();   // FRANJA: la pantalla ya pintó
     } else if (m.t === 'sinsesion') {
       ses = null; guardar(); pintar();
